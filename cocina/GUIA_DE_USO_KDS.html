@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del KDS Puerto Máncora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f3f6f8;--paper:#fff;--ink:#1d2830;--mute:#5a6670;--line:#dfe6eb;--pri:#0a72ad;--sky2:#e6f3fa;--sun:#f3bd2c;--sun2:#fff5d9;--ok:#1e9e57;--bad:#d93025;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1319;--paper:#111e27;--ink:#e6edf1;--mute:#93a4b0;--line:#1f303b;--pri:#3bb0ec;--sky2:#10283a;--sun2:#2a2412;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left,0px)) 60px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin:34px 0 10px;padding-top:14px;border-top:3px solid var(--sun)}h3{font-size:21px;margin:18px 0 6px}
+p{margin:8px 0}.lead{font-size:18px;color:var(--mute);max-width:70ch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--paper);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.scroll{overflow-x:auto}
+code,kbd{background:var(--sky2);border-radius:6px;padding:1px 6px;font-size:.92em}
+ol li,ul li{margin:5px 0}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px;color:#fff}
+.g{background:var(--ok)}.a{background:#e6a100;color:#1b1300}.r{background:var(--bad)}
+.note{background:var(--sun2);border-left:5px solid var(--sun);border-radius:10px;padding:10px 14px;margin:12px 0}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--pri)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="eyebrow">Puerto Máncora E.I.R.L. · Grupo 6 · Arquitectura Empresarial</div>
+<h1>App KDS · pantalla de cocina</h1>
+<p class="lead">Guía para publicar, configurar y presentar la pantalla de cocina (KDS) del restaurante. La app sigue el modelo de los KDS comerciales como el de QuickEat: comandas digitales con tiempos en vivo, cocina separada por estaciones, aviso al mozo cuando el plato está listo e impresión opcional de la comanda. Además exporta los reportes que procesa el bot RPA del proyecto.</p>
+
+<h2>Qué hay en esta carpeta</h2>
+<div class="scroll"><table>
+<tr><th>Archivo</th><th>Para qué sirve</th></tr>
+<tr><td><code>index.html</code></td><td>La app completa: salón, cocina, pase, caja y reportes.</td></tr>
+<tr><td><code>mqtt.min.js</code></td><td>Conexión en tiempo real entre tablets, celulares y monitores (servidor MQTT público y gratuito).</td></tr>
+<tr><td><code>manifest.webmanifest</code>, <code>sw.js</code>, íconos</td><td>Permiten instalarla como app en la tablet o el celular y abrirla sin señal.</td></tr>
+<tr><td><code>GUIA_DE_USO_KDS.html</code></td><td>Esta guía.</td></tr>
+</table></div>
+
+<h2>Las pantallas</h2>
+<div class="scroll"><table>
+<tr><th>Pantalla</th><th>Dispositivo</th><th>Qué hace</th></tr>
+<tr><td><b>Salón · comandera</b></td><td>Tablet o celular del mozo</td><td>Mapa de mesas con su tiempo, toma de pedido por categorías con modificadores y nota, pedidos para llevar y delivery, aviso con sonido y vibración cuando un plato está listo, entregar, anular, cambiar y devolver platos, cobrar y liberar la mesa.</td></tr>
+<tr><td><b>Cocina fría</b> y <b>Cocina caliente</b></td><td>Monitor táctil de cada estación</td><td>Solo los platos de esa estación. Cada comanda es un ticket con la mesa, el mozo y el tiempo corriendo. Semáforo <span class="tag g">verde</span> hasta el tiempo estándar, <span class="tag a">ámbar</span> hasta 5 minutos más y <span class="tag r">rojo</span> después. Botones Iniciar y Listo por plato o «Todo listo» por comanda, resumen de lo que falta preparar, platos agotados, comandas terminadas con opción de recuperarlas e impresión de la comanda.</td></tr>
+<tr><td><b>Todas las estaciones</b></td><td>Jefe de cocina</td><td>Las dos estaciones juntas, con la estación de cada plato.</td></tr>
+<tr><td><b>Pase y despacho</b></td><td>Pantalla del pase</td><td>Avance de cada comanda por estación y botón para despachar lo que ya está listo.</td></tr>
+<tr><td><b>Caja y reportes</b></td><td>Laptop de caja o administración</td><td>Cuentas abiertas y cobro, venta directa en caja, indicadores del día, comandas por hora, tiempos por estación, por plato y por persona, devoluciones y anulaciones, carta, personal y PIN, códigos QR para vincular dispositivos y exportación para el bot RPA.</td></tr>
+<tr><td><b>Todo en una pantalla</b></td><td>Laptop con proyector</td><td>Salón, cocina fría y cocina caliente lado a lado para presentar.</td></tr>
+</table></div>
+
+<h2>Paso 1. Publicar la app (una vez, unos 10 minutos)</h2>
+<p>Para usarla desde varios equipos y con QR necesita una dirección https. La forma gratuita es GitHub Pages.</p>
+<ol>
+<li>Entra a <b>github.com</b> con tu cuenta y pulsa <b>New repository</b>. Ponle de nombre <code>kds-puerto-mancora</code> (o <code>kds-puerto-mancora-cocina</code> si ese nombre ya lo usa el simulador), déjalo en <b>Public</b> y pulsa <b>Create repository</b>.</li>
+<li>Pulsa <b>uploading an existing file</b>, arrastra <b>todos</b> los archivos de esta carpeta y pulsa <b>Commit changes</b>.</li>
+<li>Ve a <b>Settings → Pages</b>. En <b>Source</b> elige <b>Deploy from a branch</b>, rama <code>main</code>, carpeta <code>/ (root)</code>, y pulsa <b>Save</b>.</li>
+<li>En uno o dos minutos la app queda en <code>https://TU-USUARIO.github.io/kds-puerto-mancora/</code>.</li>
+</ol>
+<div class="note">También puedes abrir <code>index.html</code> con doble clic. Así funciona en una sola computadora (puedes abrir varias pestañas: salón en una, cocina en otra), pero no se conecta con otros equipos ni genera QR.</div>
+
+<h2>Paso 2. Crear el local y configurarlo</h2>
+<ol>
+<li>En la laptop de caja abre la app y pulsa <b>Crear mi local</b>. Aparece un código como <code>PM4K7Q</code>: es el que une a todos los dispositivos del restaurante.</li>
+<li>Elige <b>Caja y reportes</b> y entra como <b>Administrador</b>.</li>
+<li>En la pestaña <b>Carta y personal</b> revisa los platos, su estación (fría o caliente), el precio y el tiempo estándar. La carta que trae es referencial: el informe no incluye la carta completa del restaurante.</li>
+<li>Agrega al personal con su rol (mozo, cocina o caja) y, si quieren, un PIN de 4 dígitos. Pulsa <b>Guardar y enviar a todos los dispositivos</b>.</li>
+</ol>
+
+<h2>Paso 3. Vincular las tablets y los monitores</h2>
+<ol>
+<li>En <b>Caja y reportes → Dispositivos</b> aparecen los QR de Salón, Cocina fría, Cocina caliente, Pase y Caja. Arriba debe decir <b>En línea</b>.</li>
+<li>Escanea cada QR con el equipo que corresponde. Cada persona toca su nombre para entrar (RF11).</li>
+<li>En los monitores de cocina abre el menú <kbd>⋮</kbd> y activa <b>Pantalla completa</b>. La pantalla se mantiene encendida sola. Con <b>Letra más grande</b> ajustan el tamaño a la distancia de trabajo.</li>
+<li>En la tablet del mozo usa <b>Instalar la app</b> (o «Agregar a inicio» en iPhone) para abrirla como aplicación.</li>
+</ol>
+<div class="note"><b>Impresión de la comanda (opcional).</b> Cada ticket tiene un botón de impresora y en el menú de cocina se puede activar <b>Imprimir comandas nuevas</b>. Si el monitor tiene una ticketera conectada y Chrome se abre con <code>--kiosk-printing</code>, la comanda se imprime sola. Sirve como respaldo en papel (RNF06).</div>
+
+<h2>Cómo fluye un pedido</h2>
+<ol>
+<li><b>Salón.</b> El mozo toca la mesa, indica los comensales, elige los platos, marca los modificadores (sin ají, con yuca…) y escribe una nota si hace falta. Pulsa <b>Enviar a cocina</b>.</li>
+<li><b>Cocina.</b> En segundos el ticket aparece en la estación fría, en la caliente o en las dos, cada una solo con sus platos (RF01, RF02). Los modificadores salen en dorado (RF03) y el ticket cambia de color con el tiempo (RF04). El cocinero marca <b>Iniciar</b> y <b>Listo</b> (RF05).</li>
+<li><b>Aviso al mozo.</b> Cuando un plato pasa a listo, la tablet del mozo suena, vibra y muestra «Listo para recoger · Mesa 4».</li>
+<li><b>Despacho.</b> El mozo pulsa <b>Entregar</b> o el pase pulsa <b>Despachar</b> (RF07). Queda guardada la hora de ingreso, inicio, listo y despacho de cada plato (RF06).</li>
+<li><b>Cambios.</b> Si el cliente cambia de opinión, el mozo pulsa <b>Editar</b> o <b>Anular</b>: en cocina el plato aparece como «Modificado» o tachado en rojo hasta que el cocinero toque <b>Entendido</b> (RF08). Si un plato vuelve de la mesa, el mozo pulsa <b>Devolver</b> con su motivo y regresa a cocina como «Rehacer» (RF09).</li>
+<li><b>Cobro.</b> Caja o el mozo pulsan <b>Cobrar y liberar</b>; la mesa vuelve a estar libre en todos los equipos.</li>
+</ol>
+
+<h2>Reportes y bot RPA</h2>
+<p>En <b>Caja y reportes → Reportes</b> se ven P1 (comandas ruteadas por el KDS), C1 (pedidos atendidos en 25 minutos o menos) y P2 (platos sin devolución) con las metas del cuadro de mando, además de la preparación promedio, el tiempo promedio por pedido, la venta y las alertas del día.</p>
+<p>El botón <b>Reportes para el bot RPA</b> descarga dos archivos, <code>PM_POS_…csv</code> y <code>PM_KDS_…csv</code>, con las mismas columnas que lee el bot (RF10). Con <code>INICIAR_BOT.bat</code> abierto, el bot los detecta en Descargas, espera unos segundos por si llega un acta de simulacro y luego calcula los indicadores. Probamos los CSV de la app con el bot y obtuvo los mismos valores de P1, C1 y P2 que muestra la pantalla de caja. A1 queda «sin evaluados» porque sale del simulador de práctica (AP-09), no de la operación diaria.</p>
+<p>La <b>venta directa en caja</b> (pestaña Cuentas) registra un plato cobrado sin comanda, como cuando alguien vuelve al talonario. No llega a cocina y el bot la marca como alerta de P1.</p>
+
+<h2>Demo con el profesor (unos 5 minutos)</h2>
+<ol>
+<li>Antes de entrar: abre la app publicada en la laptop del proyector, crea el local y deja abierta <b>Caja y reportes → Dispositivos</b> con los QR. Confirma que diga <b>En línea</b>.</li>
+<li>Pulsa <b>Cargar hora punta de ejemplo</b>: aparecen 10 comandas en distintos estados, con mesas en verde, ámbar y rojo, un plato devuelto, uno anulado y uno modificado.</li>
+<li>Pide al profesor que escanee el QR <b>Salón</b>, entre como un mozo y envíe un pedido a una mesa libre con un modificador.</li>
+<li>En la laptop abre <b>Todo en una pantalla</b> (o un integrante escanea <b>Cocina fría</b>): el pedido aparece al instante solo en su estación. Marquen <b>Iniciar</b> y <b>Listo</b>: el celular del profesor suena con el aviso.</li>
+<li>El profesor entrega el plato y, si quiere, lo devuelve: vuelve a cocina como «Rehacer».</li>
+<li>Abran <b>Reportes</b>, muestren los indicadores y descarguen los CSV. En la ventana del bot RPA aparecen los pasos 1 a 7 y se abre el Excel.</li>
+</ol>
+<div class="note">Si no hay proyector con varios equipos, el botón <b>Probar con pedidos de ejemplo</b> de la pantalla de inicio arma todo en una sola pantalla, con datos listos para mostrar.</div>
+
+<h2>Requerimientos del informe que cubre</h2>
+<div class="scroll"><table>
+<tr><th>Código</th><th>Requerimiento (tabla 28)</th><th>Dónde se ve en la app</th></tr>
+<tr><td>RF01</td><td>La comanda móvil envía cada ítem al KDS al registrarlo</td><td>Salón → Enviar a cocina</td></tr>
+<tr><td>RF02</td><td>Cada ítem solo en su estación</td><td>Cocina fría / Cocina caliente</td></tr>
+<tr><td>RF03</td><td>Modificadores en letra visible</td><td>Etiquetas doradas y nota del plato en el ticket</td></tr>
+<tr><td>RF04</td><td>Color según el tiempo: verde, ámbar, rojo</td><td>Cabecera del ticket y tarjeta de la mesa</td></tr>
+<tr><td>RF05</td><td>Marcar «en preparación» y «listo» en pantalla táctil</td><td>Botones Iniciar, Listo y Todo listo</td></tr>
+<tr><td>RF06</td><td>Hora de ingreso, inicio, listo y despacho de cada ítem</td><td>CSV del KDS y tablas de Reportes</td></tr>
+<tr><td>RF07</td><td>Despacho confirmado en el KDS, sin papel</td><td>Entregar (mozo) y Despachar (pase)</td></tr>
+<tr><td>RF08</td><td>Anular o cambiar un ítem, resaltado en la estación</td><td>Editar / Anular → «Modificado» y «Anulado» + Entendido</td></tr>
+<tr><td>RF09</td><td>Plato devuelto y su motivo</td><td>Devolver → «Rehacer» en cocina y tabla de devoluciones</td></tr>
+<tr><td>RF10</td><td>Exportar los reportes del POS y del KDS para el bot RPA</td><td>Reportes → Reportes para el bot RPA</td></tr>
+<tr><td>RF11</td><td>Cada usuario entra con su propio usuario</td><td>Pantalla «¿Quién eres?» con PIN opcional</td></tr>
+<tr><td>RF12</td><td>Modo de práctica o mesa de prueba</td><td>Carga de hora punta de ejemplo, pedidos automáticos y el simulador de comandas (AP-09)</td></tr>
+<tr><td>RNF02</td><td>La orden aparece en menos de 3 segundos</td><td>Envío en tiempo real por MQTT</td></tr>
+<tr><td>RNF05</td><td>Español, letras grandes, botones amplios</td><td>Tickets en letra condensada grande y ajuste de tamaño</td></tr>
+<tr><td>RNF06</td><td>Respaldo en papel si el KDS falla</td><td>Impresión de la comanda</td></tr>
+</table></div>
+
+<h2>Si algo falla</h2>
+<div class="scroll"><table>
+<tr><th>Qué pasa</th><th>Qué hacer</th></tr>
+<tr><td>Arriba dice «Conectando…» o «Solo esta pantalla».</td><td>La red puede bloquear el servidor MQTT. Conecten la laptop a los datos del celular. Si no conecta, usen <b>Todo en una pantalla</b> o abran varias pestañas en la misma computadora.</td></tr>
+<tr><td>Un equipo no ve las comandas.</td><td>Revisen que tenga el mismo código de local (aparece arriba, en azul).</td></tr>
+<tr><td>No suena el aviso.</td><td>Los navegadores activan el sonido después del primer toque en la pantalla. Revisen también <b>Sonido de avisos</b> en el menú.</td></tr>
+<tr><td>Solo se descargó un CSV.</td><td>Chrome bloqueó las descargas múltiples: pulsen <b>Permitir</b> y vuelvan a exportar.</td></tr>
+<tr><td>Cambió el día.</td><td>Cada jornada se guarda por separado. Las anteriores se consultan en Reportes con el selector de jornada (en ese mismo equipo).</td></tr>
+</table></div>
+<div class="note"><b>Privacidad.</b> El servidor MQTT es público y no pide cuentas: cualquiera que conozca el código del local podría ver los pedidos. Por eso la app solo guarda nombres de pila, platos y mesas. No escriban datos personales de clientes (DNI, teléfonos, direcciones). En una instalación real se usaría un servidor MQTT privado, que la app acepta con <code>?broker=wss://…</code> en el enlace.</div>
+<p class="lead" style="margin-top:28px;font-size:15px">Ninguna parte de la app cambia el presupuesto de S/ 6,730.00: está hecha con software gratuito.</p>
+</div>
+</body>
+</html>

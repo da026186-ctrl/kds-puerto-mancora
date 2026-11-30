@@ -1,0 +1,30 @@
+{
+  "name": "Puerto Máncora KDS · Pantalla de cocina",
+  "short_name": "PM KDS",
+  "description": "Pantalla de cocina (KDS) de Puerto Máncora E.I.R.L.: comandas por estación con tiempos en vivo, aviso al mozo, despacho y reportes.",
+  "lang": "es-PE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
