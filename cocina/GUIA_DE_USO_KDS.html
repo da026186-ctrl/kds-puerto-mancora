@@ -14,7 +14,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.08;margin:0}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin:34px 0 10px;padding-top:14px;border-top:3px solid var(--sun)}h3{font-size:21px;margin:18px 0 6px}
 p{margin:8px 0}.lead{font-size:18px;color:var(--mute);max-width:70ch}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
 table{border-collapse:collapse;width:100%;font-size:15px;background:var(--paper);border-radius:12px;overflow:hidden}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
@@ -30,112 +29,130 @@ ol li,ul li{margin:5px 0}
 <body>
 <div class="wrap">
 <div class="eyebrow">Puerto Máncora E.I.R.L. · Grupo 6 · Arquitectura Empresarial</div>
-<h1>App KDS · pantalla de cocina</h1>
-<p class="lead">Guía para publicar, configurar y presentar la pantalla de cocina (KDS) del restaurante. La app sigue el modelo de los KDS comerciales como el de QuickEat: comandas digitales con tiempos en vivo, cocina separada por estaciones, aviso al mozo cuando el plato está listo e impresión opcional de la comanda. Además exporta los reportes que procesa el bot RPA del proyecto.</p>
+<h1>App KDS y POS · comanda móvil, cocina y caja</h1>
+<p class="lead">Guía para publicar, configurar y presentar la app. Reproduce el flujo de INFOREST que propone el informe (tabla 49): la <b>comanda móvil</b> registra el pedido en la mesa (AP-08), el <b>KDS</b> lo lleva a cada estación con el semáforo (AP-03) y el <b>POS</b> imprime la precuenta, cobra y emite el comprobante (AP-01 y AP-02). Además exporta los reportes que procesa el bot RPA (AP-10).</p>
+<div class="note"><b>Importante.</b> Es una demostración académica del flujo. No es el software de Infomática y no emite comprobantes electrónicos ante SUNAT: en el restaurante la facturación sigue en INFOREST, sin cambios (punto 2.2.6 del informe). Por eso cada comprobante impreso dice «Demostración académica».</div>
 
 <h2>Qué hay en esta carpeta</h2>
 <div class="scroll"><table>
 <tr><th>Archivo</th><th>Para qué sirve</th></tr>
-<tr><td><code>index.html</code></td><td>La app completa: salón, cocina, pase, caja y reportes.</td></tr>
+<tr><td><code>index.html</code></td><td>La app completa: comanda móvil, cocina, pase, caja · POS y reportes.</td></tr>
 <tr><td><code>mqtt.min.js</code></td><td>Conexión en tiempo real entre tablets, celulares y monitores (servidor MQTT público y gratuito).</td></tr>
 <tr><td><code>manifest.webmanifest</code>, <code>sw.js</code>, íconos</td><td>Permiten instalarla como app en la tablet o el celular y abrirla sin señal.</td></tr>
 <tr><td><code>GUIA_DE_USO_KDS.html</code></td><td>Esta guía.</td></tr>
 </table></div>
+<p>Está publicada en <code>https://da026186-ctrl.github.io/kds-puerto-mancora/cocina/</code>. El simulador de práctica (AP-09) sigue en la raíz del mismo sitio.</p>
 
-<h2>Las pantallas</h2>
+<h2>Las pantallas y su componente del informe</h2>
 <div class="scroll"><table>
-<tr><th>Pantalla</th><th>Dispositivo</th><th>Qué hace</th></tr>
-<tr><td><b>Salón · comandera</b></td><td>Tablet o celular del mozo</td><td>Mapa de mesas con su tiempo, toma de pedido por categorías con modificadores y nota, pedidos para llevar y delivery, aviso con sonido y vibración cuando un plato está listo, entregar, anular, cambiar y devolver platos, cobrar y liberar la mesa.</td></tr>
-<tr><td><b>Cocina fría</b> y <b>Cocina caliente</b></td><td>Monitor táctil de cada estación</td><td>Solo los platos de esa estación. Cada comanda es un ticket con la mesa, el mozo y el tiempo corriendo. Semáforo <span class="tag g">verde</span> hasta el tiempo estándar, <span class="tag a">ámbar</span> hasta 5 minutos más y <span class="tag r">rojo</span> después. Botones Iniciar y Listo por plato o «Todo listo» por comanda, resumen de lo que falta preparar, platos agotados, comandas terminadas con opción de recuperarlas e impresión de la comanda.</td></tr>
-<tr><td><b>Todas las estaciones</b></td><td>Jefe de cocina</td><td>Las dos estaciones juntas, con la estación de cada plato.</td></tr>
-<tr><td><b>Pase y despacho</b></td><td>Pantalla del pase</td><td>Avance de cada comanda por estación y botón para despachar lo que ya está listo.</td></tr>
-<tr><td><b>Caja y reportes</b></td><td>Laptop de caja o administración</td><td>Cuentas abiertas y cobro, venta directa en caja, indicadores del día, comandas por hora, tiempos por estación, por plato y por persona, devoluciones y anulaciones, carta, personal y PIN, códigos QR para vincular dispositivos y exportación para el bot RPA.</td></tr>
-<tr><td><b>Todo en una pantalla</b></td><td>Laptop con proyector</td><td>Salón, cocina fría y cocina caliente lado a lado para presentar.</td></tr>
+<tr><th>Pantalla</th><th>Componente</th><th>Dispositivo</th><th>Qué hace</th></tr>
+<tr><td><b>Salón · comanda móvil</b></td><td>AP-08 · INFOREST comanda móvil</td><td>Tablet o celular del mozo</td><td>Mapa de mesas con su tiempo, pedido por categorías con modificadores y nota, para llevar y delivery, aviso con sonido y vibración cuando un plato está listo, entregar, editar, anular o devolver platos y <b>pedir la cuenta</b> a caja.</td></tr>
+<tr><td><b>Cocina fría</b>, <b>Cocina caliente</b> y <b>Todas las estaciones</b></td><td>AP-03 · INFOREST KDS</td><td>Monitor táctil de cada estación</td><td>Solo los platos de esa estación, con semáforo <span class="tag g">verde</span> hasta el tiempo estándar, <span class="tag a">ámbar</span> hasta 5 minutos más y <span class="tag r">rojo</span> después. Iniciar y Listo por plato o por comanda, resumen de lo que falta preparar, agotados, comandas terminadas e impresión de la comanda.</td></tr>
+<tr><td><b>Pase y despacho</b></td><td>AP-03 · INFOREST KDS</td><td>Pantalla del pase</td><td>Avance de cada comanda por estación y botón para despachar lo listo.</td></tr>
+<tr><td><b>Caja · POS</b></td><td>AP-01 y AP-02 · INFOREST POS y facturación</td><td>PC de caja</td><td>Mesas con cuenta abierta, precuenta, descuentos, cobro con boleta, factura o nota de venta, medios de pago, cuenta dividida, comprobantes emitidos, apertura y cierre de caja (reportes X y Z), reportes del día, carta, personal y QR de los dispositivos.</td></tr>
+<tr><td><b>Todo en una pantalla</b></td><td>—</td><td>Laptop con proyector</td><td>Comanda móvil, cocina fría y cocina caliente lado a lado para presentar.</td></tr>
 </table></div>
 
-<h2>Paso 1. Publicar la app (una vez, unos 10 minutos)</h2>
-<p>Para usarla desde varios equipos y con QR necesita una dirección https. La forma gratuita es GitHub Pages.</p>
-<ol>
-<li>Entra a <b>github.com</b> con tu cuenta y pulsa <b>New repository</b>. Ponle de nombre <code>kds-puerto-mancora</code> (o <code>kds-puerto-mancora-cocina</code> si ese nombre ya lo usa el simulador), déjalo en <b>Public</b> y pulsa <b>Create repository</b>.</li>
-<li>Pulsa <b>uploading an existing file</b>, arrastra <b>todos</b> los archivos de esta carpeta y pulsa <b>Commit changes</b>.</li>
-<li>Ve a <b>Settings → Pages</b>. En <b>Source</b> elige <b>Deploy from a branch</b>, rama <code>main</code>, carpeta <code>/ (root)</code>, y pulsa <b>Save</b>.</li>
-<li>En uno o dos minutos la app queda en <code>https://TU-USUARIO.github.io/kds-puerto-mancora/</code>.</li>
-</ol>
-<div class="note">También puedes abrir <code>index.html</code> con doble clic. Así funciona en una sola computadora (puedes abrir varias pestañas: salón en una, cocina en otra), pero no se conecta con otros equipos ni genera QR.</div>
+<h2>Paso 1. Abrir la app</h2>
+<p>Ya está publicada. Si algún día hay que volver a subirla: en el repositorio <code>kds-puerto-mancora</code> de GitHub, carpeta <code>cocina</code>, se reemplazan los archivos de esta carpeta. GitHub Pages la actualiza en uno o dos minutos.</p>
+<div class="note">También puedes abrir <code>index.html</code> con doble clic. Así funciona en una sola computadora (con varias pestañas: comanda móvil en una, cocina en otra, caja en otra), pero no se conecta con otros equipos ni genera QR.</div>
 
 <h2>Paso 2. Crear el local y configurarlo</h2>
 <ol>
-<li>En la laptop de caja abre la app y pulsa <b>Crear mi local</b>. Aparece un código como <code>PM4K7Q</code>: es el que une a todos los dispositivos del restaurante.</li>
-<li>Elige <b>Caja y reportes</b> y entra como <b>Administrador</b>.</li>
-<li>En la pestaña <b>Carta y personal</b> revisa los platos, su estación (fría o caliente), el precio y el tiempo estándar. La carta que trae es referencial: el informe no incluye la carta completa del restaurante.</li>
+<li>En la PC de caja abre la app y pulsa <b>Crear mi local</b>. Aparece un código como <code>PM4K7Q</code>: es el que une a todos los dispositivos del restaurante.</li>
+<li>Elige <b>Caja · POS</b> y entra como <b>Administrador</b>.</li>
+<li>En <b>Carta y personal</b> revisa los platos, su estación (fría o caliente), el precio y el tiempo estándar. Completa la razón social, el RUC y la dirección que salen en la precuenta y los comprobantes. El IGV incluido en los precios viene en 18 %; cámbialo si el restaurante aplica la tasa especial para MYPE de restaurantes. La carta que trae es referencial: el informe no incluye la carta completa.</li>
 <li>Agrega al personal con su rol (mozo, cocina o caja) y, si quieren, un PIN de 4 dígitos. Pulsa <b>Guardar y enviar a todos los dispositivos</b>.</li>
 </ol>
 
 <h2>Paso 3. Vincular las tablets y los monitores</h2>
 <ol>
-<li>En <b>Caja y reportes → Dispositivos</b> aparecen los QR de Salón, Cocina fría, Cocina caliente, Pase y Caja. Arriba debe decir <b>En línea</b>.</li>
+<li>En <b>Caja · POS → Dispositivos</b> aparecen los QR de Salón, Cocina fría, Cocina caliente, Pase y Caja. Arriba debe decir <b>En línea</b>.</li>
 <li>Escanea cada QR con el equipo que corresponde. Cada persona toca su nombre para entrar (RF11).</li>
-<li>En los monitores de cocina abre el menú <kbd>⋮</kbd> y activa <b>Pantalla completa</b>. La pantalla se mantiene encendida sola. Con <b>Letra más grande</b> ajustan el tamaño a la distancia de trabajo.</li>
-<li>En la tablet del mozo usa <b>Instalar la app</b> (o «Agregar a inicio» en iPhone) para abrirla como aplicación.</li>
+<li>En los monitores de cocina abre el menú <kbd>⋮</kbd> y activa <b>Pantalla completa</b>. Con <b>Letra más grande</b> ajustan el tamaño a la distancia de trabajo.</li>
+<li>En la tablet del mozo usa <b>Instalar la app</b> (o «Agregar a inicio» en iPhone).</li>
 </ol>
-<div class="note"><b>Impresión de la comanda (opcional).</b> Cada ticket tiene un botón de impresora y en el menú de cocina se puede activar <b>Imprimir comandas nuevas</b>. Si el monitor tiene una ticketera conectada y Chrome se abre con <code>--kiosk-printing</code>, la comanda se imprime sola. Sirve como respaldo en papel (RNF06).</div>
 
 <h2>Cómo fluye un pedido</h2>
 <ol>
-<li><b>Salón.</b> El mozo toca la mesa, indica los comensales, elige los platos, marca los modificadores (sin ají, con yuca…) y escribe una nota si hace falta. Pulsa <b>Enviar a cocina</b>.</li>
-<li><b>Cocina.</b> En segundos el ticket aparece en la estación fría, en la caliente o en las dos, cada una solo con sus platos (RF01, RF02). Los modificadores salen en dorado (RF03) y el ticket cambia de color con el tiempo (RF04). El cocinero marca <b>Iniciar</b> y <b>Listo</b> (RF05).</li>
+<li><b>Comanda móvil.</b> El mozo toca la mesa, indica los comensales, elige los platos, marca los modificadores y escribe una nota si hace falta. Pulsa <b>Enviar a cocina</b>. El pedido queda registrado una sola vez y lo ven la cocina y la caja (RF01).</li>
+<li><b>KDS.</b> En segundos el ticket aparece en la estación fría, en la caliente o en las dos, cada una solo con sus platos (RF02). Los modificadores salen en dorado (RF03) y el ticket cambia de color con el tiempo (RF04). El cocinero marca <b>Iniciar</b> y <b>Listo</b> (RF05).</li>
 <li><b>Aviso al mozo.</b> Cuando un plato pasa a listo, la tablet del mozo suena, vibra y muestra «Listo para recoger · Mesa 4».</li>
-<li><b>Despacho.</b> El mozo pulsa <b>Entregar</b> o el pase pulsa <b>Despachar</b> (RF07). Queda guardada la hora de ingreso, inicio, listo y despacho de cada plato (RF06).</li>
-<li><b>Cambios.</b> Si el cliente cambia de opinión, el mozo pulsa <b>Editar</b> o <b>Anular</b>: en cocina el plato aparece como «Modificado» o tachado en rojo hasta que el cocinero toque <b>Entendido</b> (RF08). Si un plato vuelve de la mesa, el mozo pulsa <b>Devolver</b> con su motivo y regresa a cocina como «Rehacer» (RF09).</li>
-<li><b>Cobro.</b> Caja o el mozo pulsan <b>Cobrar y liberar</b>; la mesa vuelve a estar libre en todos los equipos.</li>
+<li><b>Despacho.</b> El mozo pulsa <b>Entregar</b> o el pase pulsa <b>Despachar</b> (RF07). Queda la hora de ingreso, inicio, listo y despacho de cada plato (RF06).</li>
+<li><b>Cambios.</b> <b>Editar</b> y <b>Anular</b> aparecen en cocina como «Modificado» o tachado en rojo hasta que el cocinero toque <b>Entendido</b> (RF08). <b>Devolver</b> regresa el plato a cocina como «Rehacer» con su motivo (RF09).</li>
+<li><b>La cuenta.</b> El mozo pulsa <b>Pedir la cuenta</b>. En <b>Caja · POS</b> la mesa se pone en amarillo. El cajero imprime la <b>precuenta</b>, aplica un descuento si corresponde y cobra.</li>
+</ol>
+
+<h2>Caja · POS: cobro y comprobantes</h2>
+<ol>
+<li>Toca la mesa en <b>Punto de venta</b>. A la derecha está el detalle: platos, subtotal, descuento, operación gravada, IGV y total.</li>
+<li><b>Precuenta</b> imprime la cuenta para que el cliente la revise. No es comprobante de pago.</li>
+<li><b>Descuento</b> aplica un porcentaje o un monto con su motivo (cliente frecuente, cortesía, reclamo o promoción).</li>
+<li><b>Cobrar</b> abre el cobro:
+ <ul>
+ <li><b>Qué se cobra:</b> toda la cuenta, por platos (cada quien paga lo suyo) o en partes iguales.</li>
+ <li><b>Comprobante:</b> boleta de venta (con DNI y nombre si pasa de S/ 700), factura (con RUC de 11 dígitos y razón social) o nota de venta.</li>
+ <li><b>Medio de pago:</b> efectivo (escribe lo recibido y la app calcula el vuelto), tarjeta, Yape, Plin o transferencia. Se pueden combinar, por ejemplo S/ 50 en efectivo y el resto con Yape.</li>
+ </ul></li>
+<li>Al emitir, se imprime el comprobante con su serie y número (B001, F001 o NV01). Cuando la cuenta queda pagada, la mesa se libera en todos los equipos.</li>
+<li>En <b>Comprobantes</b> están todos los del día, con su medio de pago y la opción de reimprimirlos.</li>
+<li><b>Venta sin comanda</b> registra un plato cobrado en caja que no pasó por la comanda móvil (cuando se vuelve al talonario). No llega a cocina y el bot RPA la marca como alerta de P1.</li>
+</ol>
+
+<h2>Apertura y cierre de caja</h2>
+<ol>
+<li>Al empezar el turno, el cajero entra a <b>Apertura y cierre</b>, escribe el fondo inicial y pulsa <b>Abrir caja</b>. Sin caja abierta no se puede cobrar.</li>
+<li>Durante el turno, <b>Reporte X</b> imprime un parcial: ventas por tipo de comprobante y por medio de pago, descuentos y efectivo esperado.</li>
+<li>Al terminar, cuenta el efectivo y escríbelo: la app muestra si cuadra, sobra o falta. <b>Cerrar caja</b> (dos toques para confirmar) imprime el <b>reporte Z</b>.</li>
+<li><b>Cierre en CSV</b> descarga el detalle del turno (<code>PM_CIERRE_CAJA_…csv</code>) para la administración. El bot RPA no lo procesa.</li>
 </ol>
 
 <h2>Reportes y bot RPA</h2>
-<p>En <b>Caja y reportes → Reportes</b> se ven P1 (comandas ruteadas por el KDS), C1 (pedidos atendidos en 25 minutos o menos) y P2 (platos sin devolución) con las metas del cuadro de mando, además de la preparación promedio, el tiempo promedio por pedido, la venta y las alertas del día.</p>
-<p>El botón <b>Reportes para el bot RPA</b> descarga dos archivos, <code>PM_POS_…csv</code> y <code>PM_KDS_…csv</code>, con las mismas columnas que lee el bot (RF10). Con <code>INICIAR_BOT.bat</code> abierto, el bot los detecta en Descargas, espera unos segundos por si llega un acta de simulacro y luego calcula los indicadores. Probamos los CSV de la app con el bot y obtuvo los mismos valores de P1, C1 y P2 que muestra la pantalla de caja. A1 queda «sin evaluados» porque sale del simulador de práctica (AP-09), no de la operación diaria.</p>
-<p>La <b>venta directa en caja</b> (pestaña Cuentas) registra un plato cobrado sin comanda, como cuando alguien vuelve al talonario. No llega a cocina y el bot la marca como alerta de P1.</p>
+<p>En <b>Caja · POS → Reportes</b> se ven P1 (comandas ruteadas por el KDS), C1 (pedidos atendidos en 25 minutos o menos) y P2 (platos sin devolución) con las metas del cuadro de mando, además de la preparación promedio, el tiempo por pedido, la venta y lo cobrado en caja.</p>
+<p>El botón <b>Reportes para el bot RPA</b> descarga dos archivos, <code>PM_POS_…csv</code> (lo que se vendió) y <code>PM_KDS_…csv</code> (lo que pasó por la cocina, con sus cuatro horas). Con <code>INICIAR_BOT.bat</code> abierto, el bot los detecta en Descargas, cruza los dos y calcula P1, C1 y P2 (RF10). El CSV del POS trae también el comprobante, el medio de pago y si está pagado; el bot ignora esas columnas. Probamos los archivos de la app con el bot y obtuvo los mismos valores que la pantalla de reportes. A1 queda «sin evaluados» porque sale del simulador de práctica (AP-09).</p>
 
-<h2>Demo con el profesor (unos 5 minutos)</h2>
+<h2>Demo con el profesor (unos 6 minutos)</h2>
 <ol>
-<li>Antes de entrar: abre la app publicada en la laptop del proyector, crea el local y deja abierta <b>Caja y reportes → Dispositivos</b> con los QR. Confirma que diga <b>En línea</b>.</li>
-<li>Pulsa <b>Cargar hora punta de ejemplo</b>: aparecen 10 comandas en distintos estados, con mesas en verde, ámbar y rojo, un plato devuelto, uno anulado y uno modificado.</li>
-<li>Pide al profesor que escanee el QR <b>Salón</b>, entre como un mozo y envíe un pedido a una mesa libre con un modificador.</li>
-<li>En la laptop abre <b>Todo en una pantalla</b> (o un integrante escanea <b>Cocina fría</b>): el pedido aparece al instante solo en su estación. Marquen <b>Iniciar</b> y <b>Listo</b>: el celular del profesor suena con el aviso.</li>
-<li>El profesor entrega el plato y, si quiere, lo devuelve: vuelve a cocina como «Rehacer».</li>
-<li>Abran <b>Reportes</b>, muestren los indicadores y descarguen los CSV. En la ventana del bot RPA aparecen los pasos 1 a 7 y se abre el Excel.</li>
+<li>Antes de entrar: abre la app en la laptop del proyector, crea el local y deja abierta <b>Caja · POS → Dispositivos</b> con los QR. Confirma que diga <b>En línea</b>.</li>
+<li>Pulsa <b>Cargar hora punta de ejemplo</b>: aparecen 10 comandas en distintos estados, la caja abierta con fondo de S/ 200, una mesa ya cobrada con boleta (efectivo y Yape) y la mesa 7 pidiendo la cuenta.</li>
+<li>Pide al profesor que escanee el QR <b>Salón</b>, entre como mozo y envíe un pedido a una mesa libre con un modificador.</li>
+<li>Abran <b>Todo en una pantalla</b> (o un integrante escanea <b>Cocina fría</b>): el pedido aparece solo en su estación. Marquen <b>Iniciar</b> y <b>Listo</b>: el celular del profesor suena con el aviso.</li>
+<li>El profesor entrega el plato y pulsa <b>Pedir la cuenta</b>. En <b>Caja · POS</b> la mesa se pone en amarillo: impriman la precuenta y cobren con factura, mitad en efectivo y mitad con Yape.</li>
+<li>En <b>Apertura y cierre</b> muestren el cuadre de caja. En <b>Reportes</b> descarguen los CSV: en la ventana del bot aparecen los pasos 1 a 7 y se abre el Excel.</li>
 </ol>
-<div class="note">Si no hay proyector con varios equipos, el botón <b>Probar con pedidos de ejemplo</b> de la pantalla de inicio arma todo en una sola pantalla, con datos listos para mostrar.</div>
 
 <h2>Requerimientos del informe que cubre</h2>
 <div class="scroll"><table>
-<tr><th>Código</th><th>Requerimiento (tabla 28)</th><th>Dónde se ve en la app</th></tr>
-<tr><td>RF01</td><td>La comanda móvil envía cada ítem al KDS al registrarlo</td><td>Salón → Enviar a cocina</td></tr>
+<tr><th>Código</th><th>Requerimiento</th><th>Dónde se ve en la app</th></tr>
+<tr><td>RF01</td><td>La comanda móvil envía cada ítem al KDS al registrarlo</td><td>Salón · comanda móvil → Enviar a cocina</td></tr>
 <tr><td>RF02</td><td>Cada ítem solo en su estación</td><td>Cocina fría / Cocina caliente</td></tr>
-<tr><td>RF03</td><td>Modificadores en letra visible</td><td>Etiquetas doradas y nota del plato en el ticket</td></tr>
+<tr><td>RF03</td><td>Modificadores en letra visible</td><td>Etiquetas doradas y nota del plato</td></tr>
 <tr><td>RF04</td><td>Color según el tiempo: verde, ámbar, rojo</td><td>Cabecera del ticket y tarjeta de la mesa</td></tr>
-<tr><td>RF05</td><td>Marcar «en preparación» y «listo» en pantalla táctil</td><td>Botones Iniciar, Listo y Todo listo</td></tr>
-<tr><td>RF06</td><td>Hora de ingreso, inicio, listo y despacho de cada ítem</td><td>CSV del KDS y tablas de Reportes</td></tr>
+<tr><td>RF05</td><td>Marcar «en preparación» y «listo» en pantalla táctil</td><td>Iniciar, Listo y Todo listo</td></tr>
+<tr><td>RF06</td><td>Hora de ingreso, inicio, listo y despacho</td><td>CSV del KDS y reportes</td></tr>
 <tr><td>RF07</td><td>Despacho confirmado en el KDS, sin papel</td><td>Entregar (mozo) y Despachar (pase)</td></tr>
-<tr><td>RF08</td><td>Anular o cambiar un ítem, resaltado en la estación</td><td>Editar / Anular → «Modificado» y «Anulado» + Entendido</td></tr>
-<tr><td>RF09</td><td>Plato devuelto y su motivo</td><td>Devolver → «Rehacer» en cocina y tabla de devoluciones</td></tr>
+<tr><td>RF08</td><td>Anular o cambiar un ítem, resaltado en la estación</td><td>Editar / Anular → «Modificado» y «Anulado»</td></tr>
+<tr><td>RF09</td><td>Plato devuelto y su motivo</td><td>Devolver → «Rehacer» en cocina</td></tr>
 <tr><td>RF10</td><td>Exportar los reportes del POS y del KDS para el bot RPA</td><td>Reportes → Reportes para el bot RPA</td></tr>
 <tr><td>RF11</td><td>Cada usuario entra con su propio usuario</td><td>Pantalla «¿Quién eres?» con PIN opcional</td></tr>
-<tr><td>RF12</td><td>Modo de práctica o mesa de prueba</td><td>Carga de hora punta de ejemplo, pedidos automáticos y el simulador de comandas (AP-09)</td></tr>
+<tr><td>RF12</td><td>Modo de práctica o mesa de prueba</td><td>Hora punta de ejemplo, pedidos automáticos y el simulador (AP-09)</td></tr>
+<tr><td>PR-02.3</td><td>Cierre y cobro: se cierra la cuenta, se emite el comprobante y se libera la mesa</td><td>Pedir la cuenta → Precuenta → Cobrar en Caja · POS</td></tr>
 <tr><td>RNF02</td><td>La orden aparece en menos de 3 segundos</td><td>Envío en tiempo real por MQTT</td></tr>
-<tr><td>RNF05</td><td>Español, letras grandes, botones amplios</td><td>Tickets en letra condensada grande y ajuste de tamaño</td></tr>
+<tr><td>RNF05</td><td>Español, letras grandes, botones amplios</td><td>Tickets en letra grande y ajuste de tamaño</td></tr>
 <tr><td>RNF06</td><td>Respaldo en papel si el KDS falla</td><td>Impresión de la comanda</td></tr>
 </table></div>
 
 <h2>Si algo falla</h2>
 <div class="scroll"><table>
 <tr><th>Qué pasa</th><th>Qué hacer</th></tr>
-<tr><td>Arriba dice «Conectando…» o «Solo esta pantalla».</td><td>La red puede bloquear el servidor MQTT. Conecten la laptop a los datos del celular. Si no conecta, usen <b>Todo en una pantalla</b> o abran varias pestañas en la misma computadora.</td></tr>
+<tr><td>Arriba dice «Conectando…» o «Solo esta pantalla».</td><td>La red puede bloquear el servidor MQTT. Conecten la laptop a los datos del celular. Si no conecta, usen <b>Todo en una pantalla</b> o varias pestañas en la misma computadora.</td></tr>
 <tr><td>Un equipo no ve las comandas.</td><td>Revisen que tenga el mismo código de local (aparece arriba, en azul).</td></tr>
+<tr><td>No deja cobrar.</td><td>La caja está cerrada: ábranla en <b>Apertura y cierre</b>.</td></tr>
+<tr><td>El botón de emitir está gris.</td><td>Lean el mensaje en rojo: los medios de pago deben sumar lo que se cobra y la factura necesita un RUC válido y la razón social.</td></tr>
 <tr><td>No suena el aviso.</td><td>Los navegadores activan el sonido después del primer toque en la pantalla. Revisen también <b>Sonido de avisos</b> en el menú.</td></tr>
 <tr><td>Solo se descargó un CSV.</td><td>Chrome bloqueó las descargas múltiples: pulsen <b>Permitir</b> y vuelvan a exportar.</td></tr>
-<tr><td>Cambió el día.</td><td>Cada jornada se guarda por separado. Las anteriores se consultan en Reportes con el selector de jornada (en ese mismo equipo).</td></tr>
 </table></div>
-<div class="note"><b>Privacidad.</b> El servidor MQTT es público y no pide cuentas: cualquiera que conozca el código del local podría ver los pedidos. Por eso la app solo guarda nombres de pila, platos y mesas. No escriban datos personales de clientes (DNI, teléfonos, direcciones). En una instalación real se usaría un servidor MQTT privado, que la app acepta con <code>?broker=wss://…</code> en el enlace.</div>
+<div class="note"><b>Privacidad.</b> El servidor MQTT es público: cualquiera que conozca el código del local podría ver los pedidos y los comprobantes. En la demo no escriban DNI, RUC ni datos reales de clientes; usen datos de prueba. En una instalación real se usaría un servidor MQTT privado, que la app acepta con <code>?broker=wss://…</code> en el enlace.</div>
 <p class="lead" style="margin-top:28px;font-size:15px">Ninguna parte de la app cambia el presupuesto de S/ 6,730.00: está hecha con software gratuito.</p>
 </div>
 </body>
