@@ -331,6 +331,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pm.pre{border-color:var(--pri);background:var(--sky2)}
 .pm[aria-pressed=true]{outline:3px solid var(--pri);outline-offset:2px}
 .mesa .rdy.pre{background:var(--sun);color:#2b1f00}
+.mesa .rdy.nr{background:var(--bad);color:#fff}
 .bill th,.bill td{padding:6px 8px}
 .tots{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:10px}
 .tots .n{text-align:right;white-space:nowrap}
@@ -403,7 +404,7 @@ const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mq
 const EVT=['order','start','ready','unready','deliver','cancel','ack','edit','return','pay','pos','stock','join','precuenta','disc','open','close'];
 const CANAL={salon:'Salón',llevar:'Para llevar',delivery:'Delivery'};
 const EST={fria:'Estación fría',caliente:'Estación caliente',todas:'Todas las estaciones'};
-const EST_S={fria:'Fría',caliente:'Caliente'};
+const EST_S={fria:'Fría',caliente:'Caliente','':'Sin ruta'};
 const R_RET=['Plato equivocado','No respetó el modificador','Llegó frío','Demora','Punto o sabor'];
 const R_CAN=['El cliente lo canceló','Error al tomar el pedido','Plato agotado','Cambio de plato'];
 const ROLN={mozo:'Mozo',cocina:'Cocina',caja:'Caja y administración'};
@@ -518,7 +519,7 @@ const IC={
  clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  minus:SV('<path d="M5 12h14"/>')};
 const MARK=(label)=>'<svg class="mark" viewBox="6 2 106 128" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'>'+MARKG+'</svg>';
-const ST_IC={fria:IC.snow,caliente:IC.flame,todas:IC.grid};
+const ST_IC={fria:IC.snow,caliente:IC.flame,todas:IC.grid,'':IC.ban};
 
 /* ---------- preferencias del dispositivo ---------- */
 const PREF=Object.assign({theme:'auto',sound:true,autoPrint:false,kz:1},LS.get('pmk2:prefs',{}));
@@ -565,7 +566,7 @@ function go(vista,o){o=o||{};ROUTE.vista=vista;if(o.est)ROUTE.est=o.est;if(o.loc
 const Sync={code:null,day:null,evs:new Map(),cfg:normCfg(DEF_CFG),cfgT:0,bc:null,cli:null,bIdx:P.b,status:'local',seen:{},logT:0,saveT:0};
 function C(){return Sync.cfg}
 function normCfg(c){c=c||{};const d=DEF_CFG;
- const carta=(Array.isArray(c.carta)?c.carta:d.carta).slice(0,150).map(x=>({id:clean(x&&x.id,24)||uid('d'),n:clean(x&&x.n,60)||'Plato sin nombre',cat:clean(x&&x.cat,40)||'Otros',st:x&&x.st==='caliente'?'caliente':'fria',p:num(x&&x.p,0,9999,0),std:num(x&&x.std,1,120,10),on:!(x&&x.on===false)}));
+ const carta=(Array.isArray(c.carta)?c.carta:d.carta).slice(0,150).map(x=>({id:clean(x&&x.id,24)||uid('d'),n:clean(x&&x.n,60)||'Plato sin nombre',cat:clean(x&&x.cat,40)||'Otros',st:x&&x.st==='caliente'?'caliente':x&&x.st===''?'':'fria',p:num(x&&x.p,0,9999,0),std:num(x&&x.std,1,120,10),on:!(x&&x.on===false)}));
  const staff=(Array.isArray(c.staff)?c.staff:d.staff).slice(0,80).map(x=>({id:clean(x&&x.id,24)||uid('u'),n:clean(x&&x.n,40)||'Sin nombre',rol:['mozo','cocina','caja'].includes(x&&x.rol)?x.rol:'mozo',est:['fria','caliente'].includes(x&&x.est)?x.est:'',pin:/^\d{4}$/.test((x&&x.pin)||'')?x.pin:''}));
  const mods=(Array.isArray(c.mods)?c.mods:d.mods).map(m=>clean(m,30)).filter(Boolean).slice(0,40);
  return{nombre:clean(c.nombre,40)||d.nombre,razon:clean(c.razon,80)||d.razon,ruc:/^\d{11}$/.test(c.ruc||'')?c.ruc:'',dir:clean(c.dir,100),igv:num(c.igv,0,30,d.igv),mesas:Math.round(num(c.mesas,1,60,d.mesas)),meta:num(c.meta,5,120,d.meta),margen:num(c.margen,1,30,d.margen),carta,cats:[...new Set(carta.map(x=>x.cat))],mods,staff}}
@@ -643,7 +644,7 @@ const asBy=s=>({pid:s.id,n:s.n,rol:s.rol});
 function staffBy(rol){return C().staff.filter(s=>s.rol===rol)}
 function demoWho(rk){const rol=RK_ROL[rk];const est=rk.split('-')[1];const L=staffBy(rol);const s=(est&&L.find(x=>x.est===est))||(rk==='pase'&&L.find(x=>!x.est))||L[0];return s?asBy(s):{pid:'demo-'+rk,n:rol==='mozo'?'Mozo':rol==='caja'?'Caja':'Cocina',rol}}
 function actor(rk){if(ROUTE.vista==='demo')return demoWho(rk);const id=MEMWHO[rk]||LS.get(whoKey(rk),null);const s=id&&C().staff.find(x=>x.id===id);return s?asBy(s):null}
-function setWho(rk,s){MEMWHO[rk]=s.id;LS.set(whoKey(rk),s.id);addEvent('join',{rk},asBy(s));toast('Hola, '+s.n.split(' ')[0]+'. Ya puedes trabajar en '+RK_TITLE[rk].toLowerCase()+'.')}
+function setWho(rk,s){MEMWHO[rk]=s.id;LS.set(whoKey(rk),s.id);addEvent('join',{rk},asBy(s));toast('Hola, '+s.n.split(' ')[0]+'. Ya puedes trabajar en '+RK_TITLE[rk]+'.')}
 function logout(rk){delete MEMWHO[rk];LS.del(whoKey(rk));render()}
 function curRk(){const v=ROUTE.vista;return v==='salon'?'salon':v==='cocina'?'cocina-'+ROUTE.est:v==='pase'?'pase':v==='caja'?'caja':null}
 function loginView(root,rk){root.__skel=null;const rol=RK_ROL[rk],L=staffBy(rol),est=rk.split('-')[1];
@@ -661,13 +662,13 @@ function derive(evs){const s={orders:{},items:{},accts:{},pos:[],stock:{},seq:0,
  const mods=x=>Array.isArray(x)?x.slice(0,8).map(m=>clean(m,30)).filter(Boolean):[];
  const dueOf=a=>{let t=0;for(const oid of a.orders)for(const iid of s.orders[oid].items){const i=s.items[iid];if(!i.cancel&&!i.redoOf)t+=i.p}return discApply(t,a.disc)};
  for(const e of list){switch(e.type){
-  case 'order':{const oid=clean(e.oid,30);if(!oid||s.orders[oid]||!Array.isArray(e.items))break;
+  case 'order':{const oid=clean(e.oid,30);if(!oid||s.orders[oid]||!Array.isArray(e.items))break;const ob=e.origen==='caja'&&e.mz&&typeof e.mz.pid==='string'?{pid:clean(e.mz.pid,40),n:clean(e.mz.n,40)||'Mozo',rol:'mozo'}:e.by;
    const canal=CANAL[e.canal]?e.canal:'salon';const aid=clean(e.aid,30)||oid;let a=s.accts[aid];
-   if(!a)a=s.accts[aid]={aid,canal,mesa:canal==='salon'?Math.round(num(e.mesa,1,99,1)):null,cli:clean(e.cli,30),pax:Math.round(num(e.pax,1,40,1)),t:e.t,orders:[],paid:null,total:0,by:e.by,pays:[],disc:null,pre:null,req:null};
-   if(a.paid){const nid=aid+'_'+oid;a=s.accts[nid]={aid:nid,canal,mesa:canal==='salon'?Math.round(num(e.mesa,1,99,1)):null,cli:clean(e.cli,30),pax:Math.round(num(e.pax,1,40,1)),t:e.t,orders:[],paid:null,total:0,by:e.by,pays:[],disc:null,pre:null,req:null}}
-   const o={oid,aid,canal:a.canal,mesa:a.mesa,cli:a.cli,pax:a.pax,t:e.t,by:e.by,items:[],n:0,add:a.orders.length>0};
+   if(!a)a=s.accts[aid]={aid,canal,mesa:canal==='salon'?Math.round(num(e.mesa,1,99,1)):null,cli:clean(e.cli,30),pax:Math.round(num(e.pax,1,40,1)),t:e.t,orders:[],paid:null,total:0,by:ob,pays:[],disc:null,pre:null,req:null};
+   if(a.paid){const nid=aid+'_'+oid;a=s.accts[nid]={aid:nid,canal,mesa:canal==='salon'?Math.round(num(e.mesa,1,99,1)):null,cli:clean(e.cli,30),pax:Math.round(num(e.pax,1,40,1)),t:e.t,orders:[],paid:null,total:0,by:ob,pays:[],disc:null,pre:null,req:null}}
+   const o={oid,aid,canal:a.canal,mesa:a.mesa,cli:a.cli,pax:a.pax,t:e.t,by:ob,items:[],n:0,add:a.orders.length>0,origen:e.origen==='caja'?'caja':'movil',cajero:e.origen==='caja'?e.by:null};
    for(const x of e.items.slice(0,40)){const iid=clean(x&&x.iid,30);if(!iid||s.items[iid])continue;
-    s.items[iid]={iid,oid,d:clean(x.d,24),n:clean(x.n,60)||'Plato',st:x.st==='caliente'?'caliente':'fria',std:num(x.std,1,120,10),p:num(x.p,0,9999,0),mods:mods(x.mods),note:clean(x.note,90),t:e.t,start:null,ready:null,deliv:null,cancel:null,creason:'',ack:null,ret:null,reason:'',redoOf:null,edited:null,cook:null,mozo:e.by};
+    s.items[iid]={iid,oid,d:clean(x.d,24),n:clean(x.n,60)||'Plato',st:x.st==='caliente'?'caliente':x.st===''?'':'fria',std:num(x.std,1,120,10),p:num(x.p,0,9999,0),mods:mods(x.mods),note:clean(x.note,90),t:e.t,start:null,ready:null,deliv:null,cancel:null,creason:'',ack:null,ret:null,reason:'',redoOf:null,edited:null,cook:null,mozo:ob};
     o.items.push(iid)}
    if(!o.items.length)break;o.n=++s.seq;a.orders.push(oid);s.orders[oid]=o;s.list.push(o);break}
   case 'start':for(const it of ids(e))if(!it.start&&!it.cancel){it.start=e.t;it.cook=e.by}break;
@@ -709,11 +710,12 @@ const mesaAccts=m=>openAccts().filter(a=>a.canal==='salon'&&a.mesa===m);
 const stateOf=i=>i.cancel?'anulado':i.ret?'devuelto':i.deliv?'entregado':i.ready?'listo':i.start?'prep':'cola';
 const ST_TXT={cola:'En cola',prep:'Preparando',listo:'Listo',entregado:'Entregado',anulado:'Anulado',devuelto:'Devuelto'};
 const pending=i=>!i.cancel&&!i.ready;
+const routed=i=>i.st==='fria'||i.st==='caliente';
 const LV=['ok','warn','bad'];
 const worst=a=>a.reduce((w,x)=>LV.indexOf(x)>LV.indexOf(w)?x:w,'ok');
 function light(i,ref){const m=mins(i.t,ref||i.ready||Date.now());return m<=i.std?'ok':m<=i.std+C().margen?'warn':'bad'}
 function mesaLight(since,ref){const m=mins(since,ref||Date.now()),c=C();return m<c.meta-c.margen?'ok':m<=c.meta?'warn':'bad'}
-function orderDone(o){const a=itemsOf(o).filter(i=>!i.cancel&&!i.ret);return a.length>0&&a.every(i=>i.deliv)}
+function orderDone(o){const a=itemsOf(o).filter(i=>!i.cancel&&!i.ret&&routed(i));return a.length>0&&a.every(i=>i.deliv)}
 function orderEnd(o){return Math.max(...itemsOf(o).filter(i=>!i.cancel&&i.deliv).map(i=>i.deliv))}
 const tkLabel=o=>o.canal==='salon'?'Mesa '+o.mesa:o.canal==='llevar'?'Llevar'+(o.cli?' · '+o.cli:''):'Delivery'+(o.cli?' · '+o.cli:'');
 const acctLabel=a=>a.canal==='salon'?'Mesa '+a.mesa:(CANAL[a.canal])+(a.cli?' · '+a.cli:'');
@@ -722,13 +724,13 @@ const dishById=id=>C().carta.find(x=>x.id===id);
 const stBadge=st=>`<span class="stn ${st}">${ST_IC[st]}${EST_S[st]}</span>`;
 
 /* ---------- indicadores (mismas fórmulas que el bot RPA y la tabla 62) ---------- */
-function kpis(){const all=Object.values(S.items);const orig=all.filter(i=>!i.redoOf&&!i.cancel);
+function kpis(){const all=Object.values(S.items);const orig=all.filter(i=>!i.redoOf&&!i.cancel);const ok1=orig.filter(routed);const movil=orig.filter(i=>S.orders[i.oid].origen!=='caja').length;
  const posN=orig.length+S.pos.length;const done=S.list.filter(orderDone);const meta=C().meta;
  const times=done.map(o=>mins(o.t,orderEnd(o)));const fast=times.filter(m=>m<=meta);
  const deliv=all.filter(i=>i.deliv&&!i.cancel).length,ret=all.filter(i=>i.ret).length;
  const rd=all.filter(i=>i.ready&&!i.cancel);const onT=rd.filter(i=>light(i,i.ready)!=='bad').length;
  const pct=(a,b)=>b?100*a/b:null;
- return{P1:{v:pct(orig.length,posN),d:orig.length+' de '+posN+' platos vendidos pasaron por el KDS'},
+ return{P1:{v:pct(ok1.length,posN),d:ok1.length+' de '+posN+' platos vendidos pasaron por el KDS'},uso:pct(movil,orig.length),movil,talon:S.list.filter(o=>o.origen==='caja'),sinRuta:orig.filter(i=>!routed(i)),
   C1:{v:pct(fast.length,done.length),d:fast.length+' de '+done.length+' pedidos en '+meta+' min o menos'},
   P2:{v:deliv?100*(1-ret/deliv):null,d:ret+(ret===1?' devuelto':' devueltos')+' de '+deliv+' entregados'},
   prep:avg(rd.map(i=>mins(i.t,i.ready))),onTime:pct(onT,rd.length),mesa:avg(times),
@@ -810,21 +812,21 @@ function salonHead(by,extra){const rdy=Object.values(S.items).filter(i=>i.ready&
  <div class="seg" role="tablist" style="margin-bottom:14px">${[['mesas','Mesas'],['llevar','Llevar y delivery'],['listos','Listos']].map(([k,t])=>`<button role="tab" aria-selected="${u.scr==='list'&&u.tab===k}" data-a="sTab" data-t="${k}">${t}${k==='listos'&&rdy?` <span class="n ok">${rdy}</span>`:''}</button>`).join('')}</div>`}
 function mesaCard(m){const as=mesaAccts(m);
  if(!as.length)return `<button class="mesa" data-a="mesa" data-m="${m}"><span class="mn">${m}</span><span class="ms">Libre</span></button>`;
- const its=as.flatMap(acctItems).filter(i=>!i.cancel&&!i.ret);const pend=its.filter(i=>!i.deliv);
+ const nr=as.flatMap(acctItems).filter(i=>!i.cancel&&!routed(i)).length;const its=as.flatMap(acctItems).filter(i=>!i.cancel&&!i.ret&&routed(i));const pend=its.filter(i=>!i.deliv);
  const rdy=its.filter(i=>i.ready&&!i.deliv).length,ck=its.filter(i=>!i.ready).length;
  const since=pend.length?Math.min(...pend.map(i=>S.orders[i.oid].t)):null;
- return `<button class="mesa occ ${since?'lt-'+mesaLight(since):'served'}" data-a="mesa" data-m="${m}"${since?` data-ml="${since}"`:''}><span class="mn">${m}</span>${rdy?`<span class="rdy">${rdy} listo${rdy>1?'s':''}</span>`:as[0].req||as[0].pre||as[0].pays.length?'<span class="rdy pre">Cuenta</span>':''}<span class="tm"${since?` data-since="${since}"`:''}>${since?'':'Atendida'}</span><span class="ms">${as[0].pax} pax · ${ck?ck+' en cocina':money(as.reduce((x,a)=>x+acctLeft(a),0))}</span></button>`}
+ return `<button class="mesa occ ${since?'lt-'+mesaLight(since):'served'}" data-a="mesa" data-m="${m}"${since?` data-ml="${since}"`:''}><span class="mn">${m}</span>${rdy?`<span class="rdy">${rdy} listo${rdy>1?'s':''}</span>`:nr?'<span class="rdy nr">Sin ruta</span>':as[0].req||as[0].pre||as[0].pays.length?'<span class="rdy pre">Cuenta</span>':''}<span class="tm"${since?` data-since="${since}"`:''}>${since?'':'Atendida'}</span><span class="ms">${as[0].pax} pax · ${ck?ck+' en cocina':money(as.reduce((x,a)=>x+acctLeft(a),0))}</span></button>`}
 function salonList(root,by){const u=UI.sal;let body='';
  if(u.tab==='mesas')body=`<div class="mesas">${Array.from({length:C().mesas},(_,i)=>mesaCard(i+1)).join('')}</div><p class="small muted" style="margin-top:12px">Verde: a tiempo · ámbar: faltan ${C().margen} min para la meta de ${C().meta} min · rojo: pasó la meta. El tiempo corre desde la comanda más antigua sin entregar.</p>`;
  else if(u.tab==='llevar'){const as=openAccts().filter(a=>a.canal!=='salon').sort((a,b)=>a.t-b.t);
   body=`<div class="row" style="margin-bottom:12px"><button class="pri" data-a="newTake" data-c="llevar">${IC.bag}Nuevo para llevar</button><button data-a="newTake" data-c="delivery">${IC.bike}Nuevo delivery</button></div>`+
-  (as.length?`<div class="mesas">${as.map(a=>{const its=acctItems(a).filter(i=>!i.cancel&&!i.ret);const pend=its.filter(i=>!i.deliv);const rdy=its.filter(i=>i.ready&&!i.deliv).length;const since=pend.length?Math.min(...pend.map(i=>S.orders[i.oid].t)):null;
+  (as.length?`<div class="mesas">${as.map(a=>{const its=acctItems(a).filter(i=>!i.cancel&&!i.ret&&routed(i));const pend=its.filter(i=>!i.deliv);const rdy=its.filter(i=>i.ready&&!i.deliv).length;const since=pend.length?Math.min(...pend.map(i=>S.orders[i.oid].t)):null;
    return `<button class="mesa occ llevar ${since?'lt-'+mesaLight(since):'served'}" data-a="acct" data-aid="${a.aid}"${since?` data-ml="${since}"`:''}><span class="mn">${a.canal==='llevar'?IC.bag:IC.bike} ${esc(a.cli||CANAL[a.canal])}</span>${rdy?`<span class="rdy">${rdy} listo${rdy>1?'s':''}</span>`:''}<span class="tm"${since?` data-since="${since}"`:''}>${since?'':'Listo para entregar'}</span><span class="ms">${CANAL[a.canal]} · ${money(acctTotal(a))}</span></button>`}).join('')}</div>`:'<div class="empty">No hay pedidos para llevar ni delivery abiertos.</div>')}
  else{const rd=Object.values(S.items).filter(i=>i.ready&&!i.deliv&&!i.cancel);const byO={};rd.forEach(i=>(byO[i.oid]=byO[i.oid]||[]).push(i));
   const os=Object.keys(byO).map(k=>S.orders[k]).sort((a,b)=>a.t-b.t);
   body=os.length?`<div class="stack">${os.map(o=>`<div class="acct"><div class="ah"><span>${esc(tkLabel(o))} · #${pad3(o.n)}${o.by.pid===by.pid?' · tu pedido':' · '+esc(short(o.by.n))}</span><button class="okb sm" data-a="deliver" data-r="salon" data-ids="${byO[o.oid].map(i=>i.iid).join(',')}">${IC.check}Entregar todo</button></div>${byO[o.oid].map(i=>oiRow(i)).join('')}</div>`).join('')}</div>`:'<div class="empty">No hay platos esperando en el pase.</div>'}
  put(root,salonHead(by)+body)}
-function oiRow(i){const s=stateOf(i);let act='';
+function oiRow(i){if(!routed(i)&&!i.cancel)return `<div class="oi"><div class="x"><b>${esc(i.n)}</b> <span class="muted small">Sin ruta</span><div class="n2">Este plato no tiene estación en la carta y no llegó a cocina. Avisa al jefe de cocina y a caja.</div></div><div class="row"><span class="pill anulado">No llegó a cocina</span><button class="sm line" data-a="itAct" data-k="cancel" data-iid="${i.iid}">Anular</button></div></div>`;const s=stateOf(i);let act='';
  if(s==='listo')act=`<button class="okb sm" data-a="deliver" data-r="salon" data-ids="${i.iid}">${IC.check}Entregar</button>`;
  else if(s==='cola'||s==='prep')act=`<button class="sm line" data-a="itAct" data-k="edit" data-iid="${i.iid}">${IC.edit}Editar</button><button class="sm line" data-a="itAct" data-k="cancel" data-iid="${i.iid}">Anular</button>`;
  else if(s==='entregado')act=`<button class="sm ghost" data-a="itAct" data-k="ret" data-iid="${i.iid}">${IC.undo}Devolver</button>`;
@@ -837,7 +839,7 @@ function salonMesa(root,by){const u=UI.sal;const as=curAccts();
   put(root,`<div class="shead"><h2>${back}${esc(title)}</h2><span class="pill">Libre</span></div><div class="card stack" style="max-width:520px"><h3>Abrir la mesa</h3><div class="pax"><label style="margin:0">Comensales</label><button data-a="pax" data-dv="-1" aria-label="Menos">−</button><b>${u.pax}</b><button data-a="pax" data-dv="1" aria-label="Más">+</button></div><button class="pri lg" data-a="openTake">${IC.plus}Tomar pedido</button></div>`);return}
  const tot=as.reduce((x,a)=>x+acctLeft(a),0);
  put(root,`<div class="shead"><h2>${back}${esc(title)}</h2><div class="row"><span class="muted small">${as[0].pax} pax · abierta ${hm(as[0].t)}</span><span class="total">${money(tot)}</span></div></div>
- <div class="stack">${as.map(a=>a.orders.map(oid=>{const o=S.orders[oid];return `<div class="acct"><div class="ah"><span>Comanda #${pad3(o.n)}${o.add?' · adicional':''} · ${hm(o.t)} · ${esc(short(o.by.n))}</span><span class="tnum" data-since="${o.t}"${orderDone(o)?` data-until="${orderEnd(o)}"`:''}></span></div>${itemsOf(o).map(oiRow).join('')}</div>`}).join('')).join('')}</div>
+ <div class="stack">${as.map(a=>a.orders.map(oid=>{const o=S.orders[oid];return `<div class="acct"><div class="ah"><span>Comanda #${pad3(o.n)}${o.add?' · adicional':''}${o.origen==='caja'?' · digitada en caja':''} · ${hm(o.t)} · ${esc(short(o.by.n))}</span><span class="tnum" data-since="${o.t}"${orderDone(o)?` data-until="${orderEnd(o)}"`:''}></span></div>${itemsOf(o).map(oiRow).join('')}</div>`}).join('')).join('')}</div>
  <div class="row" style="margin-top:14px"><button class="pri lg" data-a="addMore">${IC.plus}Agregar platos</button><button class="lg" data-a="reqPre" data-aid="${as[0].aid}"${as[0].req||as[0].pre?' disabled':''}>${IC.cash}${as[0].pre?'Precuenta impresa en caja':as[0].req?'Cuenta pedida a caja':'Pedir la cuenta'}</button></div>`)}
 function startTake(ctx){const u=UI.sal;ctx.id=uid('t');u.ctx=ctx;u.cart=[];u.cv++;u.cat='';u.q='';u.open=-1;u.scr='carta';render();window.scrollTo(0,0)}
 function salonCarta(root,by){const u=UI.sal,c=u.ctx,cf=C();
@@ -862,7 +864,7 @@ function salonCarta(root,by){const u=UI.sal,c=u.ctx,cf=C();
 /* ---------- cocina (KDS por estación) ---------- */
 function paneCocina(root,est,demo){const rk='cocina-'+est;return function(){const by=actor(rk);if(!by)return loginView(root,rk);const k=UI.k[est];
  const sk=est+(demo?'d':'');if(root.__skel!==sk){root.__skel=sk;root.__h=null;root.innerHTML=`<div class="kbar"><div class="ttl"><span class="st-badge ${est}">${ST_IC[est]}</span><div><h2>${EST[est]}</h2><div class="small muted kw"></div></div></div><div class="counters kc"></div><div class="seg kt" role="tablist"></div></div><div class="prep kp"></div><div class="board kb"></div>`}
- const mine=i=>est==='todas'||i.st===est;const its=Object.values(S.items).filter(mine);
+ const mine=i=>est==='todas'?routed(i):i.st===est;const its=Object.values(S.items).filter(mine);
  kAlerts(est,its,demo);
  const q=its.filter(i=>!i.cancel&&!i.start&&!i.ready).length,p=its.filter(i=>!i.cancel&&i.start&&!i.ready).length,r=its.filter(i=>i.ready&&!i.deliv&&!i.cancel).length,bad=its.filter(i=>pending(i)&&light(i)==='bad').length;
  const rd=its.filter(i=>i.ready&&!i.cancel),av=avg(rd.map(i=>mins(i.t,i.ready)));
@@ -875,7 +877,7 @@ function paneCocina(root,est,demo){const rk='cocina-'+est;return function(){cons
  const list=k.tab==='curso'?live:hech;const bd=$('.kb',root);
  const ch=put(bd,list.length?list.map(t=>ticketHtml(t.o,t.its,est,rk,k.tab)).join(''):`<div class="empty" style="grid-column:1/-1">${k.tab==='curso'?(S.list.length?'Sin comandas pendientes en esta estación. Las nuevas aparecen aquí al instante.':'Esperando la primera comanda del día. Cuando el mozo la envíe, aparecerá aquí con su tiempo corriendo.'):'Todavía no hay comandas terminadas.'}</div>`);
  if(ch&&k.tab==='curso')$$('.tk',bd).forEach(el=>{const id=el.dataset.oid;if(!k.shown.has(id)){k.shown.add(id);if(k.init2)el.classList.add('fresh')}});k.init2=true}}
-function tickets(est,tab){const out=[];for(const o of S.list){const its=itemsOf(o).filter(i=>(est==='todas'||i.st===est)&&!i.ret);if(!its.length)continue;
+function tickets(est,tab){const out=[];for(const o of S.list){const its=itemsOf(o).filter(i=>(est==='todas'?routed(i):i.st===est)&&!i.ret);if(!its.length)continue;
  const live=its.some(pending)||its.some(i=>i.cancel&&!i.ack);
  if(tab==='curso'&&live)out.push({o,its});else if(tab==='hechos'&&!live&&its.some(i=>i.ready&&!i.cancel))out.push({o,its,last:Math.max(...its.filter(i=>i.ready).map(i=>i.ready))})}
  if(tab==='hechos')out.sort((a,b)=>b.last-a.last);return tab==='hechos'?out.slice(0,30):out}
@@ -896,7 +898,7 @@ function ticketHtml(o,its,est,rk,tab){const pend=its.filter(pending);const lt=pe
  let foot='';
  if(tab==='curso'){foot=(cola.length?`<button data-a="adv" data-to="start" data-r="${rk}" data-ids="${cola.map(i=>i.iid).join(',')}">${IC.play}Iniciar todo</button>`:'')+(act.length?`<button class="pri" data-a="adv" data-to="ready" data-r="${rk}" data-ids="${act.map(i=>i.iid).join(',')}">${IC.check}Todo listo</button>`:'')}
  else{const back=its.filter(i=>i.ready&&!i.deliv&&!i.cancel);foot=back.length?`<button data-a="adv" data-to="unready" data-r="${rk}" data-ids="${back.map(i=>i.iid).join(',')}">${IC.undo}Recuperar comanda</button>`:`<span class="small muted" style="padding:6px 0">Entregada a las ${hm(Math.max(...its.filter(i=>i.deliv).map(i=>i.deliv)))}</span>`}
- return `<article class="tk lt-${lt}" data-oid="${o.oid}" data-lt="${o.oid}|${est}"><header class="tk-h"><div class="tk-t"><b>${esc(tkLabel(o))}</b><span class="tm" data-since="${o.t}"${until?` data-until="${until}"`:''}></span></div><div class="tk-s"><span>#${pad3(o.n)}</span><span>${hm(o.t)}</span><span>${esc(short(o.by.n))}</span>${o.canal==='salon'?`<span>${o.pax} pax</span>`:`<span class="flag">${CANAL[o.canal]}</span>`}${o.add?'<span class="flag">Adicional</span>':''}${PRINT_OK&&tab==='curso'?`<button class="pr" data-a="print" data-oid="${o.oid}" data-est="${est}" title="Imprimir comanda" aria-label="Imprimir comanda">${IC.printer}</button>`:''}</div></header><div class="tk-b">${lines}</div>${foot?`<footer class="tk-f">${foot}</footer>`:''}</article>`}
+ return `<article class="tk lt-${lt}" data-oid="${o.oid}" data-lt="${o.oid}|${est}"><header class="tk-h"><div class="tk-t"><b>${esc(tkLabel(o))}</b><span class="tm" data-since="${o.t}"${until?` data-until="${until}"`:''}></span></div><div class="tk-s"><span>#${pad3(o.n)}</span><span>${hm(o.t)}</span><span>${esc(short(o.by.n))}</span>${o.canal==='salon'?`<span>${o.pax} pax</span>`:`<span class="flag">${CANAL[o.canal]}</span>`}${o.add?'<span class="flag">Adicional</span>':''}${o.origen==='caja'?'<span class="flag">Caja · talonario</span>':''}${PRINT_OK&&tab==='curso'?`<button class="pr" data-a="print" data-oid="${o.oid}" data-est="${est}" title="Imprimir comanda" aria-label="Imprimir comanda">${IC.printer}</button>`:''}</div></header><div class="tk-b">${lines}</div>${foot?`<footer class="tk-f">${foot}</footer>`:''}</article>`}
 function kAlerts(est,its,demo){const k=UI.k[est];const newO=new Set();let canc=[],edits=[];
  for(const i of its){if(pending(i)&&!k.seen.has(i.iid)){k.seen.add(i.iid);newO.add(i.oid)}
   if(i.cancel&&!k.seenC.has(i.iid)){k.seenC.add(i.iid);canc.push(i)}
@@ -909,18 +911,18 @@ function kAlerts(est,its,demo){const k=UI.k[est];const newO=new Set();let canc=[
 /* ---------- impresión de comandas (opcional, como respaldo en papel) ---------- */
 const printQ=[];let printing=false;
 function runPrint(){if(printing||!printQ.length)return;printing=true;const[oid,est]=printQ.shift();printTicket(oid,est);setTimeout(()=>{printing=false;runPrint()},1200)}
-function printTicket(oid,est){if(!PRINT_OK)return;const o=S.orders[oid];if(!o)return;const its=itemsOf(o).filter(i=>(est==='todas'||i.st===est)&&!i.cancel&&!i.ret);
- const g=groupLines(its);$('#print').innerHTML=`<div class="pt"><h1>${esc(C().nombre.toUpperCase())}</h1><div>${esc(EST[est].toUpperCase())}</div><hr><div class="big">${esc(tkLabel(o).toUpperCase())}</div><div>Comanda #${pad3(o.n)}${o.add?' · ADICIONAL':''}</div><div>${hm(o.t)} · ${esc(o.by.n)}${o.canal==='salon'?' · '+o.pax+' pax':''}</div><hr>${g.map(x=>`<div class="it">${x.its.length}  ${esc(x.i.n)}${x.i.redoOf?' (REHACER)':''}</div>${x.i.mods.map(m=>`<div class="md">* ${esc(m.toUpperCase())}</div>`).join('')}${x.i.note?`<div class="md">&gt; ${esc(x.i.note)}</div>`:''}`).join('')}<hr><div>Impreso ${hm(Date.now())} · KDS Puerto Máncora</div></div>`;
+function printTicket(oid,est){if(!PRINT_OK)return;const o=S.orders[oid];if(!o)return;const its=itemsOf(o).filter(i=>(est==='todas'?routed(i):i.st===est)&&!i.cancel&&!i.ret);
+ const g=groupLines(its);$('#print').innerHTML=`<div class="pt"><h1>${esc(C().nombre.toUpperCase())}</h1><div>${esc(EST[est].toUpperCase())}</div><hr><div class="big">${esc(tkLabel(o).toUpperCase())}</div><div>Comanda #${pad3(o.n)}${o.add?' · ADICIONAL':''}${o.origen==='caja'?' · CAJA (TALONARIO)':''}</div><div>${hm(o.t)} · ${esc(o.by.n)}${o.canal==='salon'?' · '+o.pax+' pax':''}</div><hr>${g.map(x=>`<div class="it">${x.its.length}  ${esc(x.i.n)}${x.i.redoOf?' (REHACER)':''}</div>${x.i.mods.map(m=>`<div class="md">* ${esc(m.toUpperCase())}</div>`).join('')}${x.i.note?`<div class="md">&gt; ${esc(x.i.note)}</div>`:''}`).join('')}<hr><div>Impreso ${hm(Date.now())} · KDS Puerto Máncora</div></div>`;
  try{window.print()}catch(e){}}
 
 /* ---------- pase y despacho ---------- */
 function panePase(root){return function(){const by=actor('pase');if(!by)return loginView(root,'pase');
- const os=S.list.filter(o=>itemsOf(o).some(i=>!i.cancel&&!i.ret&&!i.deliv));
- const full=o=>itemsOf(o).filter(i=>!i.cancel&&!i.ret&&!i.deliv).every(i=>i.ready);
+ const os=S.list.filter(o=>itemsOf(o).some(i=>!i.cancel&&!i.ret&&!i.deliv&&routed(i)));
+ const full=o=>itemsOf(o).filter(i=>!i.cancel&&!i.ret&&!i.deliv&&routed(i)).every(i=>i.ready);
  os.sort((a,b)=>(full(b)-full(a))||a.t-b.t);
  const rdy=os.reduce((x,o)=>x+itemsOf(o).filter(i=>i.ready&&!i.deliv&&!i.cancel).length,0);
  put(root,`<div class="kbar"><div class="ttl"><span class="st-badge pase">${IC.bell}</span><div><h2>Pase y despacho</h2><div class="small muted">${esc(by.n)} · <a href="#" data-a="chgUser" data-r="pase">cambiar</a></div></div></div><div class="counters"><span class="counter ok"><b>${rdy}</b>platos para despachar</span><span class="counter"><b>${os.length}</b>comandas abiertas</span><span class="counter"><b>${os.filter(full).length}</b>completas</span></div></div>
- <div class="board">${os.length?os.map(o=>{const its=itemsOf(o).filter(i=>!i.ret&&!(i.cancel&&i.ack));const act=its.filter(i=>!i.cancel);const ready=act.filter(i=>i.ready&&!i.deliv);
+ <div class="board">${os.length?os.map(o=>{const its=itemsOf(o).filter(i=>routed(i)&&!i.ret&&!(i.cancel&&i.ack));const act=its.filter(i=>!i.cancel);const ready=act.filter(i=>i.ready&&!i.deliv);
   const prog=['fria','caliente'].map(st=>{const a=act.filter(i=>i.st===st);if(!a.length)return '';const r=a.filter(i=>i.ready).length;return `<span class="${r===a.length?'full':''}">${ST_IC[st]}${EST_S[st]} ${r}/${a.length}</span>`}).join('');
   const lines=groupLines(its.filter(i=>!i.deliv)).map(g=>`<div class="ln${g.s==='anulado'?' s-anulado':g.s==='listo'?' p-listo':''}"><span class="q">${g.its.length}</span><div><span class="nm">${esc(g.i.n)}</span>${stBadge(g.i.st)}${g.i.mods.length?`<div class="mods">${g.i.mods.map(m=>`<span class="mod">${esc(m)}</span>`).join('')}</div>`:''}</div><span class="pill ${g.s}">${ST_TXT[g.s]}</span></div>`).join('');
   return `<article class="tk lt-${mesaLight(o.t)}${full(o)?' full':''}" data-ml="${o.t}"><header class="tk-h"><div class="tk-t"><b>${esc(tkLabel(o))}</b><span class="tm" data-since="${o.t}"></span></div><div class="tk-s"><span>#${pad3(o.n)}</span><span>${hm(o.t)}</span><span>${esc(short(o.by.n))}</span>${full(o)?'<span class="flag">Completa</span>':''}</div></header><div class="prog">${prog}</div><div class="tk-b">${lines}</div><footer class="tk-f">${ready.length?`<button class="${full(o)?'okb':'pri'}" data-a="deliver" data-r="pase" data-ids="${ready.map(i=>i.iid).join(',')}">${IC.check}Despachar ${ready.length===act.filter(i=>!i.deliv).length?'todo':ready.length+' listo'+(ready.length>1?'s':'')}</button>`:'<span class="small muted" style="padding:6px 0">Esperando a cocina…</span>'}</footer></article>`}).join(''):'<div class="empty" style="grid-column:1/-1">No hay platos pendientes de despacho.</div>'}</div>`)}}
@@ -938,13 +940,15 @@ function cajaReportes(cb){const u=UI.caja;const d=u.day||Sync.day;const st=daySt
   const dl=Object.values(byD).sort((a,b)=>b.c-a.c);
   const mz={},ck={};S.list.forEach(o=>{const x=mz[o.by.pid]=mz[o.by.pid]||{n:o.by.n,c:0,p:0,v:0};x.c++;itemsOf(o).filter(i=>!i.cancel&&!i.redoOf).forEach(i=>{x.p++;x.v+=i.p})});
   its.filter(i=>i.ready&&i.cook&&!i.cancel).forEach(i=>{const x=ck[i.cook.pid]=ck[i.cook.pid]||{n:i.cook.n,c:0,on:0,t:[]};x.c++;if(light(i,i.ready)!=='bad')x.on++;x.t.push(mins(i.t,i.ready))});
-  const alerts=[...k.sinKds.map(p=>`${esc(p.n)} (mesa ${esc(p.mesa)}) se vendió en caja sin pasar por el KDS. Revisar si se volvió al talonario.`),
+  const alerts=[...k.sinRuta.map(i=>`${esc(i.n)} (${esc(tkLabel(S.orders[i.oid]))}) se vendió pero no llegó a cocina: no tiene ruta a una estación. Completar la parametrización (P1).`),
+   ...k.talon.map(o=>`${esc(tkLabel(o))} (comanda #${pad3(o.n)}) se digitó en caja y no desde la comanda móvil (mozo ${esc(o.by.n)}). Posible regreso al talonario.`),
+   ...k.sinKds.map(p=>`${esc(p.n)} (mesa ${esc(p.mesa)}) se cobró en caja sin pasar por el KDS: se pidió a cocina por fuera.`),
    ...k.lentos.map(o=>`${esc(tkLabel(o))} (comanda #${pad3(o.n)}) tardó ${mins(o.t,orderEnd(o)).toFixed(1)} min, más que la meta de ${cf.meta} min.`),
    ...k.devs.map(i=>`${esc(tkLabel(S.orders[i.oid]))}: se devolvió ${esc(i.n)} (${esc(i.reason)}).`)];
   return `<div class="row sb" style="margin-bottom:12px"><div class="row"><label for="rDay" style="margin:0">Jornada</label><select id="rDay" data-in="day" style="width:auto">${days.map(x=>`<option value="${x}"${x===d?' selected':''}>${esc(dayName(x))}${x===Sync.day?' (hoy)':''}</option>`).join('')}</select></div>
   <div class="row"><button class="pri" data-a="exp" data-f="both">${IC.download}Reportes para el bot RPA</button><button data-a="exp" data-f="json">${IC.download}Respaldo</button></div></div>
   <div class="kpis">${kpiTile('P1','Comandas ruteadas por el KDS',k.P1,100)}${kpiTile('C1','Pedidos atendidos a tiempo',k.C1,95)}${kpiTile('P2','Platos sin devolución',k.P2,98)}</div>
-  <div class="kpis" style="margin-top:12px">${statTile('Preparación promedio',k.prep==null?'–':k.prep.toFixed(1),'min',k.onTime==null?'Del ingreso a «listo»':k.onTime.toFixed(0)+' % de platos listos antes del rojo')}${statTile('Tiempo promedio por pedido',k.mesa==null?'–':k.mesa.toFixed(1),'min','Del pedido al último plato entregado')}${statTile('Venta registrada',money(k.venta),'','Cobrado en caja '+money(k.cobrado)+' · '+k.comandas+' comandas · '+k.platos+' platos')}</div>
+  <div class="kpis" style="margin-top:12px">${statTile('Preparación promedio',k.prep==null?'–':k.prep.toFixed(1),'min',k.onTime==null?'Del ingreso a «listo»':k.onTime.toFixed(0)+' % de platos listos antes del rojo')}${statTile('Tiempo promedio por pedido',k.mesa==null?'–':k.mesa.toFixed(1),'min','Del pedido al último plato entregado')}${statTile('Pedidos desde la comanda móvil',k.uso==null?'–':k.uso.toFixed(1),'%',k.talon.length?k.talon.length+' digitado'+(k.talon.length>1?'s':'')+' en caja (talonario) · apoya a S1':'Ninguno digitado en caja · apoya a S1')}${statTile('Venta registrada',money(k.venta),'','Cobrado en caja '+money(k.cobrado)+' · '+k.comandas+' comandas · '+k.platos+' platos')}</div>
   ${alerts.length?`<div class="card stack" style="margin-top:var(--gap)"><div class="card-h"><h3>${IC.alert}Alertas del día</h3><span class="small muted">Las mismas que reporta el bot RPA</span></div><div class="alerts">${alerts.slice(0,12).map(a=>`<div>${IC.alert}<span>${a}</span></div>`).join('')}</div></div>`:''}
   <div class="grid2" style="margin-top:var(--gap)"><div class="card"><div class="card-h"><h3>${IC.clock}Comandas por hora</h3><span class="small muted">${S.list.length} en total</span></div>${hourChart()}</div>
   <div class="card"><div class="card-h"><h3>${IC.grid}Por estación</h3></div><div class="scroll"><table><thead><tr><th>Estación</th><th class="n">Platos listos</th><th class="n">Prom. min</th><th class="n">A tiempo</th><th class="n">En rojo</th></tr></thead><tbody>${perSt.map(([s,n,a,p,r])=>`<tr><td>${ST_IC[s]} ${EST[s]}</td><td class="n">${n}</td><td class="n">${f1(a)}</td><td class="n ${p==null?'':p>=80?'ap':'na'}">${p==null?'–':p.toFixed(0)+' %'}</td><td class="n">${r}</td></tr>`).join('')}</tbody></table></div>
@@ -974,7 +978,7 @@ function cajaAjustes(cb){const u=UI.caja;if(!u.draft){u.draft=JSON.parse(JSON.st
  <div><label for="cfI">IGV incluido en los precios (%)</label><input id="cfI" type="number" min="0" max="30" step="0.5" data-cf="igv" value="${d.igv}"></div></div>
  <p class="small muted">Semáforo de cada plato: verde hasta su tiempo estándar, ámbar hasta ${d.margen} minutos más y rojo después. El IGV sirve para separar la base imponible en la precuenta y los comprobantes; cámbialo si el restaurante aplica la tasa especial para MYPE de restaurantes.</p></div>
  <div class="card" style="margin-top:var(--gap)"><div class="card-h"><h3>${IC.table}Carta y ruteo a estaciones</h3><button class="sm" data-a="cfgAdd" data-k="carta">${IC.plus}Agregar plato</button></div>
- <div class="scroll" style="margin-top:8px"><table class="cfg"><thead><tr><th>Activo</th><th>Plato</th><th>Categoría</th><th>Estación</th><th class="n">Precio S/</th><th class="n">Estándar min</th><th></th></tr></thead><tbody>${d.carta.map((x,k)=>`<tr><td class="c"><input type="checkbox" aria-label="Activo" data-cf="carta.${k}.on"${x.on?' checked':''}></td><td><input aria-label="Plato" data-cf="carta.${k}.n" maxlength="60" value="${esc(x.n)}" style="min-width:190px"></td><td><input aria-label="Categoría" data-cf="carta.${k}.cat" maxlength="40" list="catList" value="${esc(x.cat)}" style="min-width:150px"></td><td><select aria-label="Estación" data-cf="carta.${k}.st" class="w-s"><option value="fria"${x.st==='fria'?' selected':''}>Fría</option><option value="caliente"${x.st==='caliente'?' selected':''}>Caliente</option></select></td><td><input aria-label="Precio" type="number" min="0" step="0.5" data-cf="carta.${k}.p" value="${x.p}" class="w-n"></td><td><input aria-label="Estándar" type="number" min="1" max="120" data-cf="carta.${k}.std" value="${x.std}" class="w-n"></td><td><button class="sm ghost" data-a="cfgDel" data-k="carta" data-i="${k}" aria-label="Quitar plato">${IC.trash}</button></td></tr>`).join('')}</tbody></table><datalist id="catList">${[...new Set(d.carta.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div>
+ <div class="scroll" style="margin-top:8px"><table class="cfg"><thead><tr><th>Activo</th><th>Plato</th><th>Categoría</th><th>Estación</th><th class="n">Precio S/</th><th class="n">Estándar min</th><th></th></tr></thead><tbody>${d.carta.map((x,k)=>`<tr><td class="c"><input type="checkbox" aria-label="Activo" data-cf="carta.${k}.on"${x.on?' checked':''}></td><td><input aria-label="Plato" data-cf="carta.${k}.n" maxlength="60" value="${esc(x.n)}" style="min-width:190px"></td><td><input aria-label="Categoría" data-cf="carta.${k}.cat" maxlength="40" list="catList" value="${esc(x.cat)}" style="min-width:150px"></td><td><select aria-label="Estación" data-cf="carta.${k}.st" class="w-s"><option value="fria"${x.st==='fria'?' selected':''}>Fría</option><option value="caliente"${x.st==='caliente'?' selected':''}>Caliente</option><option value=""${x.st===''?' selected':''}>Sin ruta</option></select></td><td><input aria-label="Precio" type="number" min="0" step="0.5" data-cf="carta.${k}.p" value="${x.p}" class="w-n"></td><td><input aria-label="Estándar" type="number" min="1" max="120" data-cf="carta.${k}.std" value="${x.std}" class="w-n"></td><td><button class="sm ghost" data-a="cfgDel" data-k="carta" data-i="${k}" aria-label="Quitar plato">${IC.trash}</button></td></tr>`).join('')}</tbody></table><datalist id="catList">${[...new Set(d.carta.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><p class="small muted" style="margin-top:8px">Cada plato debe tener su estación. Un plato «Sin ruta» se puede vender, pero no aparece en ninguna pantalla de cocina: el bot RPA lo detecta al cruzar el POS con el KDS (P1).</p></div>
  <div class="grid2" style="margin-top:var(--gap)"><div class="card stack"><div class="card-h"><h3>${IC.edit}Modificadores</h3></div><p class="small muted">Uno por línea. El mozo los marca con un toque y la cocina los ve resaltados en dorado.</p><textarea id="cfMods" data-cf="mods" rows="8">${esc(d.mods.join('\n'))}</textarea></div>
  <div class="card"><div class="card-h"><h3>${IC.users}Personal y accesos</h3><button class="sm" data-a="cfgAdd" data-k="staff">${IC.plus}Agregar</button></div><div class="scroll" style="margin-top:8px"><table class="cfg"><thead><tr><th>Nombre</th><th>Rol</th><th>Estación</th><th>PIN</th><th></th></tr></thead><tbody>${d.staff.map((x,k)=>`<tr><td><input aria-label="Nombre" data-cf="staff.${k}.n" maxlength="40" value="${esc(x.n)}" style="min-width:150px"></td><td><select aria-label="Rol" data-cf="staff.${k}.rol">${Object.entries(ROLN).map(([v,t])=>`<option value="${v}"${x.rol===v?' selected':''}>${t}</option>`).join('')}</select></td><td><select aria-label="Estación" data-cf="staff.${k}.est"><option value="">—</option><option value="fria"${x.est==='fria'?' selected':''}>Fría</option><option value="caliente"${x.est==='caliente'?' selected':''}>Caliente</option></select></td><td><input aria-label="PIN" data-cf="staff.${k}.pin" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="opcional" value="${esc(x.pin)}" class="w-n"></td><td><button class="sm ghost" data-a="cfgDel" data-k="staff" data-i="${k}" aria-label="Quitar persona">${IC.trash}</button></td></tr>`).join('')}</tbody></table></div><p class="small muted" style="margin-top:8px">El PIN de 4 dígitos es opcional. Viaja con la configuración del local, así que úsalo como control básico de turnos, no como clave secreta.</p></div></div>
  <div class="sticky-send row" style="flex-wrap:nowrap"><button class="ghost" data-a="cfgReset" style="flex:none">Descartar</button><button class="pri" data-a="cfgSave">${IC.check}Guardar y enviar a todos los dispositivos</button></div>`}
@@ -989,7 +993,7 @@ function cajaDisp(cb){const qrOk=WEB&&!EMBED;const h=`<div class="grid2"><div cl
 
 /* ---------- caja · POS (reproduce el flujo de INFOREST – POS y facturación: AP-01 y AP-02) ---------- */
 function fecha(t){const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-function acctState(a){if(a.pre)return['pre','Precuenta impresa'];if(a.req)return['req','Pidió la cuenta'];if(a.pays.length)return['pre','Pago parcial'];return acctItems(a).some(i=>!i.cancel&&!i.ret&&!i.deliv)?['occ','En servicio']:['srv','Atendida']}
+function acctState(a){if(a.pre)return['pre','Precuenta impresa'];if(a.req)return['req','Pidió la cuenta'];if(a.pays.length)return['pre','Pago parcial'];return acctItems(a).some(i=>!i.cancel&&!i.ret&&!i.deliv&&routed(i))?['occ','En servicio']:['srv','Atendida']}
 function billRows(its){const m=new Map();for(const i of its){if(i.cancel||i.redoOf)continue;const k=i.n+'|'+i.p;const r=m.get(k)||{n:i.n,p:i.p,q:0};r.q++;m.set(k,r)}return[...m.values()]}
 function paneCaja(root){return function(){const by=actor('caja');if(!by)return loginView(root,'caja');const u=UI.caja;
  if(root.__skel!=='caja'){root.__skel='caja';root.__h=null;root.innerHTML=`<div class="shead"><h2><span class="st-badge pase">${IC.cash}</span>Caja · POS</h2><span class="small muted cw"></span></div><div class="seg ct" role="tablist" style="margin-bottom:16px"></div><div class="cb"></div>`}
@@ -1006,11 +1010,11 @@ function cajaPOS(cb,by){const u=UI.caja,cf=C();
  put($('#posL',cb),`${S.turno?'':`<div class="note warn row sb">${IC.alert}<span style="flex:1">La caja está cerrada. Ábrela con el fondo inicial para poder cobrar.</span><button class="sm pri" data-a="cTab" data-t="turno">Abrir caja</button></div>`}
  <div class="card"><div class="card-h"><h3>${IC.table}Mesas</h3><span class="small muted">${openAccts().filter(a=>a.canal==='salon').length} con cuenta abierta</span></div><div class="pmesas" style="margin-top:10px">${mesas.join('')}</div></div>
  <div class="card"><div class="card-h"><h3>${IC.bag}Para llevar y delivery</h3></div>${otros.length?`<div class="pmesas" style="margin-top:10px">${otros.map(tile).join('')}</div>`:'<p class="small muted" style="margin-top:6px">Sin pedidos abiertos. Los registra el mozo desde la comanda móvil.</p>'}</div>
- <div class="card row sb"><span class="small muted" style="flex:1 1 220px">Si un plato se vende sin comanda (cuando se vuelve al talonario), regístralo aquí. No llega a cocina y el bot RPA lo marca como alerta de P1.</span><button class="sm" data-a="posDirect">${IC.cash}Venta sin comanda</button></div>`);
+ <div class="card row sb"><span class="small muted" style="flex:1 1 220px">Si falla la tablet y el mozo vuelve al talonario, digita aquí el pedido. Llega a cocina igual, porque el POS y el KDS están conectados, pero queda marcado como «digitado en caja» y el bot RPA lo reporta.</span><button class="sm" data-a="posDirect">${IC.edit}Pedido desde talonario</button></div>`);
  const a=u.sel&&S.accts[u.sel];
  if(!a||a.paid){put($('#posR',cb),`<div class="card empty" style="text-align:left"><h3 style="margin-bottom:6px">Elige una cuenta</h3><p>Toca una mesa o un pedido para ver su detalle, imprimir la precuenta y cobrar. Las mesas en amarillo pidieron la cuenta desde la comanda móvil.</p>${S.pays.length?`<p style="margin-top:10px">Último comprobante: <b>${cpNum(S.pays[S.pays.length-1])}</b> · ${money(S.pays[S.pays.length-1].monto)}</p>`:''}</div>`);return}
  const its=acctItems(a),rows=billRows(its),sub=acctTotal(a),due=acctDue(a),paid=acctPaidAmt(a),left=acctLeft(a),tx=taxSplit(due);
- const pend=its.filter(i=>!i.cancel&&!i.ret&&!i.deliv).length;const[c,t]=acctState(a);
+ const pend=its.filter(i=>!i.cancel&&!i.ret&&!i.deliv&&routed(i)).length;const[c,t]=acctState(a);
  put($('#posR',cb),`<div class="card stack pos-d"><div class="row sb" style="align-items:flex-start"><div><h2>${esc(acctLabel(a))}</h2><div class="small muted">${a.canal==='salon'?a.pax+' pax · ':''}mozo ${esc(short(a.by.n))} · abierta ${hm(a.t)} · <span class="tnum" data-since="${a.t}"></span></div></div><span class="pill ${c==='req'?'listo':c==='pre'?'prep':''}">${t}</span></div>
  ${pend?`<p class="note warn">${IC.alert} ${pend} plato${pend>1?'s':''} todavía en cocina o sin entregar.</p>`:''}
  <div class="scroll"><table class="bill"><thead><tr><th class="n">Cant.</th><th>Descripción</th><th class="n">P. unit.</th><th class="n">Importe</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="n">${r.q}</td><td>${esc(r.n)}</td><td class="n">${r.p.toFixed(2)}</td><td class="n">${(r.q*r.p).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
@@ -1113,27 +1117,37 @@ function cierreCsv(tn){const s=turnoSum(tn),code=Sync.code,day=Sync.day,n=new Da
  for(const p of s.dir)rows.push([code,day,dtS(tn.t),tn.close?dtS(tn.close.t):'',p.by.n,dtS(p.t),'','VENTA SIN COMANDA','','',p.n+' · '+p.mesa,p.p.toFixed(2),p.p.toFixed(2),'0.00','0.00','0.00','0.00']);
  rows.push([]);rows.push(['resumen','fondo_inicial',tn.fondo.toFixed(2),'total_vendido',s.total.toFixed(2),'efectivo_esperado',s.esperado.toFixed(2),'efectivo_contado',tn.close?tn.close.contado.toFixed(2):'','diferencia',tn.close?(tn.close.contado-s.esperado).toFixed(2):'']);
  return{name:'PM_CIERRE_CAJA_'+code+'_'+stamp+'.csv',text:csv(rows)}}
-function directSheet(){const cf=C();sheet('Venta sin comanda',`<form id="vdF" class="stack"><p class="small muted">Úsala solo si el plato se cobra en caja sin pasar por la comanda móvil, por ejemplo cuando falla la tablet y se vuelve al talonario. No llega a cocina y el bot RPA la marcará como alerta de P1.</p>
- <div><label for="vDish">Plato</label><select id="vDish">${cf.carta.filter(d=>d.on).map(d=>`<option value="${esc(d.id)}">${esc(d.n)} · S/ ${d.p.toFixed(2)}</option>`).join('')}</select></div><div><label for="vMesa">Mesa o referencia</label><input id="vMesa" maxlength="20" placeholder="6"></div><button class="pri lg">${IC.cash}Registrar venta en efectivo</button></form>`,sh=>{$('#vdF',sh).onsubmit=e=>{e.preventDefault();const d=dishById($('#vDish',sh).value),by=actor('caja');if(!d||!by)return;const mesa=clean($('#vMesa',sh).value,20)||'CAJA';closeSheet();addEvent('pos',{iid:uid('t'),d:d.id,n:d.n,st:d.st,p:d.p,mesa},by);toast('Venta sin comanda registrada: '+d.n+'. No pasó por el KDS.')}})}
+function directSheet(){const cf=C(),mz=staffBy('mozo'),lines=[];
+ sheet('Pedido desde talonario',`<form id="vdF" class="stack"><p class="small muted">Para cuando la comanda móvil no está disponible y el mozo trae el pedido escrito en papel. Llega a la estación que corresponde, como cualquier pedido del POS, pero queda registrado con el canal «caja (talonario)».</p>
+ <div class="grid2" style="gap:8px"><div><label for="vMesa">Mesa</label><select id="vMesa">${Array.from({length:cf.mesas},(_,i)=>`<option value="${i+1}">Mesa ${i+1}</option>`).join('')}<option value="llevar">Para llevar</option></select></div><div><label for="vMozo">Mozo del talonario</label><select id="vMozo">${mz.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</select></div></div>
+ <div class="row" style="flex-wrap:nowrap"><select id="vDish" aria-label="Plato" style="flex:1">${cf.carta.filter(d=>d.on).map(d=>`<option value="${esc(d.id)}">${esc(d.n)} · S/ ${d.p.toFixed(2)}</option>`).join('')}</select><button type="button" id="vAdd">${IC.plus}Agregar</button></div>
+ <div id="vList" class="stack" style="gap:6px"></div><button class="pri lg" id="vGo" disabled>${IC.send}Enviar a cocina</button></form>`,sh=>{
+  const draw=()=>{$('#vList',sh).innerHTML=lines.length?lines.map((l,k)=>`<div class="cl row sb"><span>${l.q} × ${esc(l.n)}</span><button type="button" class="sm ghost" data-k="${k}" aria-label="Quitar">${IC.x}</button></div>`).join(''):'<p class="small muted">Agrega los platos que figuran en el talonario.</p>';$('#vGo',sh).disabled=!lines.length;$$('#vList [data-k]',sh).forEach(b=>b.onclick=()=>{lines.splice(+b.dataset.k,1);draw()})};
+  $('#vAdd',sh).onclick=()=>{const d=dishById($('#vDish',sh).value);if(!d)return;const l=lines.find(x=>x.d===d.id);if(l)l.q++;else lines.push({d:d.id,n:d.n,q:1});draw()};
+  $('#vdF',sh).onsubmit=e=>{e.preventDefault();const by=actor('caja');if(!by||!lines.length)return;const mv=$('#vMesa',sh).value,w=C().staff.find(x=>x.id===$('#vMozo',sh).value);
+   const canal=mv==='llevar'?'llevar':'salon',mesa=canal==='salon'?+mv:null;const ex=canal==='salon'?mesaAccts(mesa)[0]:null;
+   const items=[];for(const l of lines){const d=dishById(l.d);if(!d)continue;for(let q=0;q<l.q;q++)items.push({iid:uid('i'),d:d.id,n:d.n,st:d.st,std:d.std,p:d.p,mods:[],note:''})}
+   closeSheet();const ev=addEvent('order',{oid:uid('o'),aid:ex?ex.aid:uid('a'),canal,mesa,cli:canal==='llevar'?'Talonario':'',pax:2,items,origen:'caja',mz:w?{pid:w.id,n:w.n}:null},by);const o=S.orders[ev.oid];
+   toast('Pedido '+(o?'#'+pad3(o.n)+' ':'')+'digitado en caja: llegó a cocina con la marca «talonario».',5000)};draw()})}
 
 /* ---------- vista de demostración (arriba) ---------- */
 function paneDemoTop(root){return function(){const k=kpis();put(root,`<div class="dstrip"><div class="counters"><span class="counter"><b>${k.comandas}</b>comandas</span><span class="counter"><b>${k.P1.v==null?'–':k.P1.v.toFixed(0)+'%'}</b>P1 ruteo</span><span class="counter"><b>${k.C1.v==null?'–':k.C1.v.toFixed(0)+'%'}</b>C1 a tiempo</span><span class="counter"><b>${k.P2.v==null?'–':k.P2.v.toFixed(0)+'%'}</b>P2 sin devolución</span><span class="counter"><b>${k.prep==null?'–':k.prep.toFixed(1)}</b>min prep.</span></div>
  <div class="row"><button class="sm" data-a="seed">${IC.play}Pedidos de ejemplo</button><button class="sm" data-a="autoDemo">${IC.clock}Automáticos: ${UI.auto?'Sí':'No'}</button><button class="sm" data-a="goView" data-v="caja">${IC.cash}Caja · POS</button></div></div>`)}}
 
 /* ---------- datos de demostración ---------- */
-function seedDemo(){const cf=C(),now=Date.now(),evs=[];const mz=staffBy('mozo'),ck=staffBy('cocina');if(!mz.length||!ck.length){toast('Agrega al menos un mozo y un cocinero en «Carta y personal».');return}
+function seedDemo(full){if(full&&!C().carta.some(d=>d.st==='')){const c2=JSON.parse(JSON.stringify(C()));c2.carta.push({id:'cevdia',n:'Ceviche del día',cat:'Ceviches y tiraditos',st:'',p:35,std:8,on:true});setCfg(c2)}const cf=C(),now=Date.now(),evs=[];const mz=staffBy('mozo'),ck=staffBy('cocina');if(!mz.length||!ck.length){toast('Agrega al menos un mozo y un cocinero en «Carta y personal».');return}
  const D=id=>cf.carta.find(x=>x.id===id)||cf.carta[0];const cookFor=st=>asBy(ck.find(c=>c.est===st)||ck[0]);
  let rs=11;const r=()=>{rs=(rs*9301+49297)%233280;return rs/233280};
  const plan=[[44,'salon',3,4,[['cevmix'],['chich',['Con yuca']],['arroz']],3,'pay'],[36,'salon',7,2,[['tirad',['Sin cebolla']],['sudado']],3,'ret'],
   [27,'salon',1,3,[['causa'],['jalea',['Ají aparte']],['leche']],2],[21,'llevar','Sra. Gómez',1,[['cevcla',['Sin ají']],['chaufa']],1],
-  [12,'salon',5,2,[['conchas'],['pari']],1],[8,'salon',10,4,[['cevcla',['Poco picante']],['cevcla',['Poco picante']],['seco',['Con camote']],['lomo',[],'Término medio']],1],
+  [12,'salon',5,2,[['conchas'],['pari']].concat(cf.carta.some(d=>d.id==='cevdia')?[['cevdia']]:[]),1],[8,'salon',10,4,[['cevcla',['Poco picante']],['cevcla',['Poco picante']],['seco',['Con camote']],['lomo',[],'Término medio']],1],
   [6,'salon',1,0,[['leche']],0,'add'],[5,'delivery','Pedido 23',1,[['majar'],['choros']],0,'cancel'],[2,'salon',2,2,[['pulpo'],['chilcano',['Sin sal']]],0,'edit'],[1,'salon',8,3,[['cevmix',['Bien picante']],['arroz',['Para compartir']]],0]];
  const aids={};const cj=asBy(staffBy('caja')[0]||mz[0]);evs.push(mkEv('open',{fondo:200},cj,now-75*60000));
  plan.forEach(([ago,canal,ref,pax,dishes,lvl,extra],k)=>{const t0=now-ago*60000-Math.floor(r()*40000),m=mz[k%mz.length],oid=uid('o');let aid=uid('a');
   if(extra==='add'&&aids[ref])aid=aids[ref];else if(canal==='salon')aids[ref]=aid;
   const items=dishes.map(([d,mods,note])=>{const x=D(d);return{iid:uid('i'),d:x.id,n:x.n,st:x.st,std:x.std,p:x.p,mods:mods||[],note:note||''}});
   evs.push(mkEv('order',{oid,aid,canal,mesa:canal==='salon'?ref:null,cli:canal==='salon'?'':ref,pax:pax||1,items},asBy(m),t0));let lastD=0;
-  items.forEach((it,j)=>{if(lvl<1)return;const tS=t0+(0.5+r()*1.6)*60000;if(tS>now-20000)return;evs.push(mkEv('start',{iids:[it.iid]},cookFor(it.st),tS));
+  items.forEach((it,j)=>{if(lvl<1||!it.st)return;const tS=t0+(0.5+r()*1.6)*60000;if(tS>now-20000)return;evs.push(mkEv('start',{iids:[it.iid]},cookFor(it.st),tS));
    if(lvl<2&&!(lvl===1&&j===0&&ago>=8&&canal==='salon'&&ref===5))return;const tR=tS+it.std*(0.6+r()*0.55)*60000;if(tR>now-12000)return;evs.push(mkEv('ready',{iids:[it.iid]},cookFor(it.st),tR));
    if(lvl<3)return;const tD=tR+(0.8+r()*2)*60000;if(tD>now-6000)return;evs.push(mkEv('deliver',{iids:[it.iid]},asBy(m),tD));lastD=Math.max(lastD,tD)});
   if(extra==='pay'&&lastD){const tot=items.reduce((x,i)=>x+i.p,0),ef=Math.min(100,tot);evs.push(mkEv('precuenta',{aid},cj,lastD+2*60000));evs.push(mkEv('pay',{aid,monto:tot,tipo:'B',doc:{t:'',n:'',nm:'',dir:''},pagos:tot>ef?[{m:'efectivo',v:ef,rec:ef},{m:'yape',v:Math.round((tot-ef)*100)/100,rec:0}]:[{m:'efectivo',v:tot,rec:tot}]},cj,lastD+4*60000))}
@@ -1141,10 +1155,13 @@ function seedDemo(){const cf=C(),now=Date.now(),evs=[];const mz=staffBy('mozo'),
   if(extra==='ret'&&lastD){const t=lastD+60000;if(t<now)evs.push(mkEv('return',{iid:items[0].iid,reason:'No respetó el modificador',newIid:uid('i')},asBy(m),t))}
   if(extra==='cancel')evs.push(mkEv('cancel',{iids:[items[1].iid],reason:'El cliente lo canceló'},asBy(m),t0+60000));
   if(extra==='edit')evs.push(mkEv('edit',{iid:items[0].iid,mods:['Sin cebolla'],note:'Alérgico al ají'},asBy(m),t0+50000))});
- const lt=D('leche');evs.push(mkEv('pos',{iid:uid('t'),d:lt.id,n:lt.n,st:lt.st,p:lt.p,mesa:'6'},asBy(staffBy('caja')[0]||mz[0]),now-19*60000));
+ {const t0=now-19*60000,w=mz[2%mz.length],it=[D('leche'),D('chich')].map(x=>({iid:uid('i'),d:x.id,n:x.n,st:x.st,std:x.std,p:x.p,mods:[],note:''}));
+  evs.push(mkEv('order',{oid:uid('o'),aid:uid('a'),canal:'salon',mesa:6,cli:'',pax:2,items:it,origen:'caja',mz:asBy(w)},cj,t0));
+  evs.push(mkEv('start',{iids:[it[0].iid]},cookFor(it[0].st),t0+60000),mkEv('ready',{iids:[it[0].iid]},cookFor(it[0].st),t0+5*60000),mkEv('deliver',{iids:[it[0].iid]},asBy(w),t0+7*60000));
+  evs.push(mkEv('start',{iids:[it[1].iid]},cookFor(it[1].st),t0+2*60000),mkEv('ready',{iids:[it[1].iid]},cookFor(it[1].st),t0+14*60000))}
  addMany(evs);toast('Se cargaron 10 comandas de ejemplo de la hora punta.')}
 function autoOrder(){if(!Sync.code)return;const cf=C(),mz=staffBy('mozo');if(!mz.length)return;const busy=new Set(openAccts().filter(a=>a.canal==='salon').map(a=>a.mesa));
- const free=Array.from({length:cf.mesas},(_,i)=>i+1).filter(m=>!busy.has(m));const carta=cf.carta.filter(d=>d.on&&!S.stock[d.id]);if(!carta.length)return;
+ const free=Array.from({length:cf.mesas},(_,i)=>i+1).filter(m=>!busy.has(m));const carta=cf.carta.filter(d=>d.on&&d.st&&!S.stock[d.id]);if(!carta.length)return;
  const n=1+Math.floor(Math.random()*3),items=[];for(let i=0;i<n;i++){const d=pick(carta);items.push({iid:uid('i'),d:d.id,n:d.n,st:d.st,std:d.std,p:d.p,mods:Math.random()<.45?[pick(cf.mods)]:[],note:''})}
  const toGo=!free.length||Math.random()<.15;addEvent('order',{oid:uid('o'),aid:uid('a'),canal:toGo?'llevar':'salon',mesa:toGo?null:pick(free),cli:toGo?pick(['Sr. Ruiz','Sra. Paz','Kevin','Mariela']):'',pax:1+Math.floor(Math.random()*4),items},asBy(pick(mz)))}
 
@@ -1156,7 +1173,7 @@ function closeSheet(){const s=$('#sheet');if(s.hidden)return;s.hidden=true;$('#s
 /* ---------- acciones ---------- */
 function idsOf(el){return(el.dataset.ids||'').split(',').filter(Boolean)}
 const A={
- demo(){const code=newCode();go('demo',{local:code});setTimeout(seedDemo,60)},
+ demo(){const code=newCode();go('demo',{local:code});setTimeout(()=>seedDemo(true),60)},
  newLocal(){go('inicio',{local:newCode()});toast('Local creado. Elige qué pantalla es este dispositivo.')},
  joinLocal(){const c=normCode($('#hCode').value);if(!c||c.length<4){toast('Escribe el código del local (por ejemplo PM4K7Q).');$('#hCode').focus();return}go('inicio',{local:c})},
  leaveLocal(){LS.del('pmk2:last');try{Sync.bc&&Sync.bc.close()}catch(e){}Sync.bc=null;try{Sync.cli&&Sync.cli.end(true)}catch(e){}Sync.cli=null;Sync.code=null;if(UI.auto){clearInterval(UI.auto);UI.auto=null}ROUTE.local=null;setNet('local');go('inicio',{local:null})},
@@ -1184,7 +1201,7 @@ const A={
   if(aid&&(!S.accts[aid]||S.accts[aid].paid))aid=null;if(!aid&&c.canal==='salon'){const ex=mesaAccts(c.mesa)[0];if(ex)aid=ex.aid}
   const items=[];for(const l of u.cart){const d=dishById(l.d);if(!d)continue;for(let q=0;q<l.qty;q++)items.push({iid:uid('i'),d:d.id,n:d.n,st:d.st,std:d.std,p:d.p,mods:l.mods.slice(),note:l.note.trim()})}
   if(!items.length)return;const e=addEvent('order',{oid:uid('o'),aid:aid||uid('a'),canal:c.canal,mesa:c.mesa,cli:c.cli,pax:c.pax,items},by);const o=S.orders[e.oid];
-  const nf=items.filter(i=>i.st==='fria').length,nc=items.length-nf;toast('Comanda '+(o?'#'+pad3(o.n):'')+' enviada: '+[nf?nf+' a la estación fría':'',nc?nc+' a la caliente':''].filter(Boolean).join(' y ')+'.');
+  const nf=items.filter(i=>i.st==='fria').length,nc=items.filter(i=>i.st==='caliente').length,nr=items.length-nf-nc;toast('Comanda '+(o?'#'+pad3(o.n):'')+' enviada: '+([nf?nf+' a la estación fría':'',nc?nc+' a la caliente':''].filter(Boolean).join(' y ')||'ningún plato a cocina')+'.'+(nr?' Atención: '+nr+' plato'+(nr>1?'s':'')+' sin ruta no llegó a cocina.':''),nr?7000:0);
   u.cart=[];u.cv++;if(o){if(o.canal==='salon'){u.mesa=o.mesa;u.aid=null}else{u.aid=o.aid;u.mesa=null}u.scr='mesa'}else u.scr='list';render();window.scrollTo(0,0)},
  deliver(el){const by=actor(el.dataset.r);if(!by)return;const ids=idsOf(el).filter(i=>S.items[i]&&S.items[i].ready&&!S.items[i].deliv);if(!ids.length)return;addEvent('deliver',{iids:ids},by);toast(ids.length===1?'Plato entregado.':ids.length+' platos entregados.')},
  itAct(el){const i=S.items[el.dataset.iid],k=el.dataset.k,by=actor('salon');if(!i||!by)return;
@@ -1254,8 +1271,8 @@ function exportFiles(day){const n=new Date(),stamp=day.replace(/-/g,'')+'-'+pad(
  const pos=[['sesion','fecha','pedido','mesa','item_id','plato','estacion','precio','canal','mozo','hora_venta','comprobante','medio_pago','estado_pago']];
  const kds=[['sesion','fecha','pedido','mesa','item_id','plato','estacion','modificadores','estandar_min','hora_ingreso','hora_inicio','hora_listo','hora_despacho','devuelto','motivo_devolucion','rehace_item','cocinero','mozo','estado']];
  for(const o of S.list){for(const i of itemsOf(o)){
-  if(!i.redoOf&&!i.cancel)pos.push([code,day,o.n,mesaLbl(o),i.iid,i.n,i.st,i.p.toFixed(2),'COMANDA MOVIL'+(o.canal!=='salon'?' · '+CANAL[o.canal].toUpperCase():''),o.by.n,dtS(o.t),...payInfo(o,i)]);
-  kds.push([code,day,o.n,mesaLbl(o),i.iid,i.n,i.st,[...i.mods,i.note?'Nota: '+i.note:''].filter(Boolean).join(' + '),i.std,dtS(i.t),dtS(i.start),dtS(i.ready),dtS(i.deliv),i.ret?'SI':'NO',i.reason,i.redoOf||'',i.cook?i.cook.n:'',o.by.n,i.cancel?'ANULADO':i.ret?'DEVUELTO':i.deliv?'ENTREGADO':i.ready?'LISTO':i.start?'EN PREPARACION':'PENDIENTE'])}}
+  if(!i.redoOf&&!i.cancel)pos.push([code,day,o.n,mesaLbl(o),i.iid,i.n,i.st,i.p.toFixed(2),(o.origen==='caja'?'CAJA (TALONARIO)':'COMANDA MOVIL')+(o.canal!=='salon'?' · '+CANAL[o.canal].toUpperCase():''),o.by.n,dtS(o.t),...payInfo(o,i)]);
+  if(routed(i))kds.push([code,day,o.n,mesaLbl(o),i.iid,i.n,i.st,[...i.mods,i.note?'Nota: '+i.note:''].filter(Boolean).join(' + '),i.std,dtS(i.t),dtS(i.start),dtS(i.ready),dtS(i.deliv),i.ret?'SI':'NO',i.reason,i.redoOf||'',i.cook?i.cook.n:'',o.by.n,i.cancel?'ANULADO':i.ret?'DEVUELTO':i.deliv?'ENTREGADO':i.ready?'LISTO':i.start?'EN PREPARACION':'PENDIENTE'])}}
  for(const p of S.pos)pos.push([code,day,'CAJA',p.mesa,p.iid,p.n,p.st,p.p.toFixed(2),'CAJA (VENTA DIRECTA)',p.by.n,dtS(p.t),'','Efectivo','PAGADO']);
  return[{name:'PM_POS_'+code+'_'+stamp+'.csv',text:csv(pos)},{name:'PM_KDS_'+code+'_'+stamp+'.csv',text:csv(kds)}]}
 function save(f){if(EMBED){toast('La vista previa no puede descargar archivos. Abre la app publicada para exportar.');return Promise.resolve()}
@@ -1264,7 +1281,7 @@ function save(f){if(EMBED){toast('La vista previa no puede descargar archivos. A
 /* ---------- reloj y semáforo en vivo ---------- */
 function tick(){const now=Date.now();$('#clock').textContent=hm(now)+':'+pad(new Date(now).getSeconds());if(!S)return;
  $$('[data-since]').forEach(x=>{const u=+x.dataset.until||now;x.textContent=mmss(u-(+x.dataset.since))});
- $$('[data-lt]').forEach(x=>{const[oid,est]=x.dataset.lt.split('|');const o=S.orders[oid];if(!o)return;const p=itemsOf(o).filter(i=>(est==='todas'||i.st===est)&&pending(i)&&!i.ret);
+ $$('[data-lt]').forEach(x=>{const[oid,est]=x.dataset.lt.split('|');const o=S.orders[oid];if(!o)return;const p=itemsOf(o).filter(i=>(est==='todas'?routed(i):i.st===est)&&pending(i)&&!i.ret);
   const lt=p.length?worst(p.map(i=>light(i))):'done';if(!x.classList.contains('lt-'+lt)){x.classList.remove('lt-ok','lt-warn','lt-bad','lt-done');x.classList.add('lt-'+lt)}});
  $$('[data-ml]').forEach(x=>{const lt=mesaLight(+x.dataset.ml);if(!x.classList.contains('lt-'+lt)){x.classList.remove('lt-ok','lt-warn','lt-bad');x.classList.add('lt-'+lt)}})}
 setInterval(tick,1000);

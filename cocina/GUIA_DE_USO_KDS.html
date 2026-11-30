@@ -61,7 +61,7 @@ ol li,ul li{margin:5px 0}
 <ol>
 <li>En la PC de caja abre la app y pulsa <b>Crear mi local</b>. Aparece un código como <code>PM4K7Q</code>: es el que une a todos los dispositivos del restaurante.</li>
 <li>Elige <b>Caja · POS</b> y entra como <b>Administrador</b>.</li>
-<li>En <b>Carta y personal</b> revisa los platos, su estación (fría o caliente), el precio y el tiempo estándar. Completa la razón social, el RUC y la dirección que salen en la precuenta y los comprobantes. El IGV incluido en los precios viene en 18 %; cámbialo si el restaurante aplica la tasa especial para MYPE de restaurantes. La carta que trae es referencial: el informe no incluye la carta completa.</li>
+<li>En <b>Carta y personal</b> revisa los platos, su estación (fría o caliente), el precio y el tiempo estándar. Cada plato debe tener su estación: si queda como «Sin ruta», se puede vender pero no llega a cocina, y el bot lo reporta en P1. Completa la razón social, el RUC y la dirección que salen en la precuenta y los comprobantes. El IGV incluido en los precios viene en 18 %; cámbialo si el restaurante aplica la tasa especial para MYPE de restaurantes. La carta que trae es referencial: el informe no incluye la carta completa.</li>
 <li>Agrega al personal con su rol (mozo, cocina o caja) y, si quieren, un PIN de 4 dígitos. Pulsa <b>Guardar y enviar a todos los dispositivos</b>.</li>
 </ol>
 
@@ -96,7 +96,7 @@ ol li,ul li{margin:5px 0}
  </ul></li>
 <li>Al emitir, se imprime el comprobante con su serie y número (B001, F001 o NV01). Cuando la cuenta queda pagada, la mesa se libera en todos los equipos.</li>
 <li>En <b>Comprobantes</b> están todos los del día, con su medio de pago y la opción de reimprimirlos.</li>
-<li><b>Venta sin comanda</b> registra un plato cobrado en caja que no pasó por la comanda móvil (cuando se vuelve al talonario). No llega a cocina y el bot RPA la marca como alerta de P1.</li>
+<li><b>Pedido desde talonario</b>: si falla la tablet y el mozo trae el pedido en papel, el cajero lo digita aquí con la mesa y el mozo. Llega a cocina igual, porque el POS y el KDS están conectados, pero queda con el canal «caja (talonario)», el ticket de cocina lo muestra y el bot RPA lo reporta.</li>
 </ol>
 
 <h2>Apertura y cierre de caja</h2>
@@ -108,17 +108,24 @@ ol li,ul li{margin:5px 0}
 </ol>
 
 <h2>Reportes y bot RPA</h2>
-<p>En <b>Caja · POS → Reportes</b> se ven P1 (comandas ruteadas por el KDS), C1 (pedidos atendidos en 25 minutos o menos) y P2 (platos sin devolución) con las metas del cuadro de mando, además de la preparación promedio, el tiempo por pedido, la venta y lo cobrado en caja.</p>
-<p>El botón <b>Reportes para el bot RPA</b> descarga dos archivos, <code>PM_POS_…csv</code> (lo que se vendió) y <code>PM_KDS_…csv</code> (lo que pasó por la cocina, con sus cuatro horas). Con <code>INICIAR_BOT.bat</code> abierto, el bot los detecta en Descargas, cruza los dos y calcula P1, C1 y P2 (RF10). El CSV del POS trae también el comprobante, el medio de pago y si está pagado; el bot ignora esas columnas. Probamos los archivos de la app con el bot y obtuvo los mismos valores que la pantalla de reportes. A1 queda «sin evaluados» porque sale del simulador de práctica (AP-09).</p>
+<p>En <b>Caja · POS → Reportes</b> se ven P1 (comandas ruteadas por el KDS), C1 (pedidos atendidos en 25 minutos o menos) y P2 (platos sin devolución) con las metas del cuadro de mando, además del porcentaje de pedidos que vienen de la comanda móvil, la preparación promedio, el tiempo por pedido, la venta y lo cobrado en caja.</p>
+<p>El botón <b>Reportes para el bot RPA</b> descarga dos archivos, <code>PM_POS_…csv</code> (lo que se vendió) y <code>PM_KDS_…csv</code> (lo que pasó por la cocina, con sus cuatro horas). Con <code>INICIAR_BOT.bat</code> abierto, el bot los detecta en Descargas, los cruza y calcula P1, C1 y P2 (RF10). El CSV del POS trae también el comprobante, el medio de pago y si está pagado; el bot ignora esas columnas. A1 queda «sin evaluados» porque sale del simulador de práctica (AP-09).</p>
+<h3>Qué mide P1 y cómo se detecta el talonario</h3>
+<p>Como el POS y el KDS de INFOREST están conectados de forma nativa, todo pedido que entra al POS llega a la cocina, aunque el cajero lo digite desde un talonario. Por eso el bot separa dos controles:</p>
+<ul>
+<li><b>P1 · comandas ruteadas por el KDS.</b> Cuenta los platos vendidos en el POS que llegaron a una estación. Un plato que no llegó es un plato <b>sin ruta</b> en la carta (parametrización incompleta, riesgo ED1 del informe) o uno que se cobró en caja y se pidió a cocina por fuera. El bot dice cuál de los dos casos es.</li>
+<li><b>Uso de la comanda móvil.</b> Revisa el canal de cada pedido. Si entró por la caja («CAJA (TALONARIO)») y no por la comanda móvil, el bot lo reporta como posible regreso al talonario, con la mesa y el mozo. No es un indicador nuevo del cuadro de mando: es la evidencia que respalda a S1 (talonarios usados).</li>
+</ul>
+<p>Así se explica lo que pasó el 2 de diciembre en el informe: P1 siguió en 100 % porque el cajero digitó en INFOREST los pedidos escritos a mano, y aun así el bot detecta esos pedidos por el canal.</p>
 
 <h2>Demo con el profesor (unos 6 minutos)</h2>
 <ol>
 <li>Antes de entrar: abre la app en la laptop del proyector, crea el local y deja abierta <b>Caja · POS → Dispositivos</b> con los QR. Confirma que diga <b>En línea</b>.</li>
-<li>Pulsa <b>Cargar hora punta de ejemplo</b>: aparecen 10 comandas en distintos estados, la caja abierta con fondo de S/ 200, una mesa ya cobrada con boleta (efectivo y Yape) y la mesa 7 pidiendo la cuenta.</li>
+<li>Pulsa <b>Cargar hora punta de ejemplo</b>: aparecen 10 comandas en distintos estados, la caja abierta con fondo de S/ 200, una mesa ya cobrada con boleta (efectivo y Yape), la mesa 7 pidiendo la cuenta, un pedido de la mesa 6 digitado en caja desde el talonario y un «Ceviche del día» que quedó sin ruta en la carta y no llegó a cocina.</li>
 <li>Pide al profesor que escanee el QR <b>Salón</b>, entre como mozo y envíe un pedido a una mesa libre con un modificador.</li>
 <li>Abran <b>Todo en una pantalla</b> (o un integrante escanea <b>Cocina fría</b>): el pedido aparece solo en su estación. Marquen <b>Iniciar</b> y <b>Listo</b>: el celular del profesor suena con el aviso.</li>
 <li>El profesor entrega el plato y pulsa <b>Pedir la cuenta</b>. En <b>Caja · POS</b> la mesa se pone en amarillo: impriman la precuenta y cobren con factura, mitad en efectivo y mitad con Yape.</li>
-<li>En <b>Apertura y cierre</b> muestren el cuadre de caja. En <b>Reportes</b> descarguen los CSV: en la ventana del bot aparecen los pasos 1 a 7 y se abre el Excel.</li>
+<li>En <b>Apertura y cierre</b> muestren el cuadre de caja. En <b>Reportes</b> descarguen los CSV: en la ventana del bot aparecen los pasos 1 a 7, con la alerta del plato sin ruta (P1) y la de los pedidos digitados en caja, y se abre el Excel.</li>
 </ol>
 
 <h2>Requerimientos del informe que cubre</h2>
@@ -136,6 +143,7 @@ ol li,ul li{margin:5px 0}
 <tr><td>RF10</td><td>Exportar los reportes del POS y del KDS para el bot RPA</td><td>Reportes → Reportes para el bot RPA</td></tr>
 <tr><td>RF11</td><td>Cada usuario entra con su propio usuario</td><td>Pantalla «¿Quién eres?» con PIN opcional</td></tr>
 <tr><td>RF12</td><td>Modo de práctica o mesa de prueba</td><td>Hora punta de ejemplo, pedidos automáticos y el simulador (AP-09)</td></tr>
+<tr><td>Riesgo ED1</td><td>Rutas mal configuradas en el KDS</td><td>Opción «Sin ruta» en la carta y alerta de P1 del bot</td></tr>
 <tr><td>PR-02.3</td><td>Cierre y cobro: se cierra la cuenta, se emite el comprobante y se libera la mesa</td><td>Pedir la cuenta → Precuenta → Cobrar en Caja · POS</td></tr>
 <tr><td>RNF02</td><td>La orden aparece en menos de 3 segundos</td><td>Envío en tiempo real por MQTT</td></tr>
 <tr><td>RNF05</td><td>Español, letras grandes, botones amplios</td><td>Tickets en letra grande y ajuste de tamaño</td></tr>
