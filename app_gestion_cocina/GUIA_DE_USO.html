@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de uso · POS, app de gestión de cocina y bot RPA</title>
+<style>
+:root{--tinta:#0f2233;--muted:#5b6b7a;--prim:#0a5c7a;--prim-s:#e3f2f7;--linea:#e2e8ee;--coral:#f0642f;--ok:#15924a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tinta);background:#f3f6f8;line-height:1.55}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+header{background:linear-gradient(135deg,#0a5c7a,#0b3a55);color:#fff;border-radius:20px;padding:26px 28px;margin-bottom:22px}
+header h1{margin:0 0 6px;font-size:28px} header p{margin:0;opacity:.9}
+h2{font-size:21px;margin:30px 0 10px;padding-top:6px;border-top:1px solid var(--linea)}
+h3{font-size:17px;margin:18px 0 6px}
+.card{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px 20px;margin:12px 0}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden;font-size:14.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{background:#f8fafb;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+code{background:#eef2f5;padding:2px 6px;border-radius:6px;font-size:13.5px}
+ol li,ul li{margin:5px 0}
+.nota{border-left:5px solid var(--coral);background:#fff6f2}
+.ok{border-left:5px solid var(--ok);background:#f2fbf5}
+.flujo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}
+.flujo span{background:var(--prim-s);color:var(--prim);padding:7px 12px;border-radius:999px}
+.flujo i{color:var(--muted);font-style:normal}
+@media (max-width:640px){table{font-size:13px}th,td{padding:7px 8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>POS + app de gestión de cocina + bot RPA</h1>
+  <p>Puerto Máncora E.I.R.L. · Arquitectura Empresarial · Grupo 6 · guía de instalación, uso y demostración</p>
+</header>
+
+<div class="card nota"><b>Importante.</b> Es una demostración académica del flujo que propone el informe T2 con TOGAF. Reproduce el circuito de INFOREST (comanda móvil, KDS y caja), pero no reemplaza a INFOREST ni emite comprobantes electrónicos ante SUNAT: cada ticket impreso dice «Demostración académica». La carta, los precios, los tiempos estándar y el personal son referenciales.</div>
+
+<h2>Qué hay en esta carpeta</h2>
+<table>
+<tr><th>Carpeta o archivo</th><th>Para qué sirve</th></tr>
+<tr><td><code>app_gestion_cocina/</code></td><td>La app web (se instala como app en tablet o celular): <b>comanda móvil</b> del mozo, <b>KDS</b> por estación (fría, caliente y barra), <b>pase</b>, <b>caja · POS</b> y el <b>tablero de gestión de cocina</b>. Exporta los reportes que procesa el bot.</td></tr>
+<tr><td><code>rpa_bot/</code></td><td>El <b>bot RPA</b> (Python): vigila Descargas, cruza el POS con el KDS, calcula P1, C1, P2, A1 y el tiempo por estación, y genera el Excel con gráficos, el tablero HTML, los valores para BSC Designer, el histórico y el correo.</td></tr>
+<tr><td><code>video/</code></td><td>El video explicativo con voz en español (MP4 1080p) y sus subtítulos (<code>.srt</code>).</td></tr>
+</table>
+
+<h2>Cómo trabajan juntos</h2>
+<div class="card">
+<div class="flujo"><span>Mozo · comanda móvil</span><i>→</i><span>POS registra el pedido</span><i>→</i><span>KDS de cada estación</span><i>→</i><span>Pase y aviso al mozo</span><i>→</i><span>Caja cobra</span><i>→</i><span>CSV del POS y del KDS</span><i>→</i><span>Bot RPA</span><i>→</i><span>Excel · BSC Designer · correo</span></div>
+<p>El pedido se registra una sola vez. Cada plato guarda cuatro horas (ingreso, inicio, listo y despacho); con ellas el bot mide el tiempo de cada pedido y de cada estación. El bot procesa igual los reportes de esta app y los que exporte INFOREST con las mismas columnas.</p>
+</div>
+
+<table>
+<tr><th>Pantalla</th><th>Componente del informe</th><th>Qué hace</th></tr>
+<tr><td>Comanda móvil</td><td>AP-08 · RF01, RF08, RF09, RF11</td><td>Mapa de mesas con tiempo, pedido por categorías con modificadores y nota, para llevar, aviso con sonido y vibración cuando un plato está listo, entregar, editar, anular, devolver con motivo y pedir la cuenta.</td></tr>
+<tr><td>KDS (fría, caliente, barra, todas)</td><td>AP-03 · RF02 a RF07</td><td>Cada plato solo en su estación, modificadores resaltados, semáforo verde/ámbar/rojo por plato, iniciar y listo con un toque, resumen de producción, filtros por canal, agotados, recuperar comanda, letra grande y pantalla completa.</td></tr>
+<tr><td>Pase y despacho</td><td>AP-03 · RF07</td><td>Avance de cada comanda por estación y botón para despachar lo listo (queda la hora de despacho).</td></tr>
+<tr><td>Caja · POS</td><td>AP-01 y AP-02</td><td>Mesas con cuenta, precuenta, descuentos, cobro con boleta, factura o nota de venta (efectivo, tarjeta, Yape, Plin, transferencia), comprobantes, apertura y cierre (reportes X y Z) y pedido desde talonario.</td></tr>
+<tr><td>Gestión de cocina</td><td>AP-05 · AP-10 · RF10</td><td>P1, C1, P2, preparación promedio, tiempo por pedido, uso de la comanda móvil, venta, tiempo por estación frente al estándar, pedidos por tramo de minutos, comandas por hora, platos lentos, equipo de cocina, alertas, carta, personal, QR y ajustes.</td></tr>
+<tr><td>Todo en una pantalla</td><td>Demostración</td><td>Comanda móvil, KDS y pase lado a lado, sincronizados, para el proyector.</td></tr>
+</table>
+
+<h2>Paso 1. Publicar la app</h2>
+<ol>
+<li>En el repositorio de GitHub donde ya publicaron las apps anteriores (por ejemplo <code>kds-puerto-mancora</code>), pulsa <b>Add file → Upload files</b>.</li>
+<li>Arrastra la carpeta <code>app_gestion_cocina</code> completa y pulsa <b>Commit changes</b>.</li>
+<li>En uno o dos minutos queda en <code>https://TU-USUARIO.github.io/kds-puerto-mancora/app_gestion_cocina/</code>.</li>
+</ol>
+<p>Si el repositorio es nuevo: créalo como <b>Public</b>, sube la carpeta y en <b>Settings → Pages</b> elige <i>Deploy from a branch</i>, rama <code>main</code>, carpeta <code>/ (root)</code>.</p>
+<p>También puedes abrir <code>index.html</code> con doble clic: funciona en una sola computadora (varias pestañas se sincronizan), pero no enlaza celulares ni genera QR que funcionen.</p>
+
+<h2>Paso 2. Crear el local y enlazar los equipos</h2>
+<ol>
+<li>En la PC de caja abre la app y pulsa <b>Crear mi local</b>. Aparece un código como <code>PM4K7Q</code>: une a todos los equipos.</li>
+<li>Entra a <b>Gestión de cocina → Dispositivos (QR)</b>. Arriba debe decir <b>En línea</b>.</li>
+<li>Escanea cada QR con su equipo: comanda móvil (tablets de mozos), cocina fría, cocina caliente, barra, pase y caja.</li>
+<li>En los monitores de cocina usa el botón de <b>pantalla completa</b> y <b>A+</b> para agrandar la letra. En la tablet del mozo, «Instalar app» o «Agregar a inicio».</li>
+<li>Revisa en <b>Carta y estaciones</b> que cada plato tenga estación y tiempo estándar. Un plato «Sin ruta» se vende pero no llega a cocina, y el bot lo reporta.</li>
+</ol>
+<div class="card">Los equipos se conectan por un servidor MQTT público y gratuito (EMQX, HiveMQ o Mosquitto). Si la red de la universidad lo bloquea, conecta la laptop a los datos del celular o usa <b>Todo en una pantalla</b>.</div>
+
+<h2>Paso 3. Preparar el bot en la laptop (una sola vez)</h2>
+<ol>
+<li>Instala Python desde <code>python.org/downloads</code> y marca <b>Add python.exe to PATH</b>.</li>
+<li>Copia la carpeta <code>rpa_bot</code> al escritorio y haz doble clic en <code>PROBAR_CON_EJEMPLO.bat</code>. La primera vez instala <code>openpyxl</code>; después verás los pasos 1 a 8 y se abrirán el tablero y el Excel.</li>
+<li>Si tu carpeta de descargas no es la normal (por ejemplo OneDrive), escribe la ruta en <code>config.ini</code>, línea <code>entrada =</code>.</li>
+<li>Para el correo: en <code>config.ini</code>, sección <code>[correo]</code>, pon <code>enviar = si</code>, tu Gmail y una contraseña de aplicación.</li>
+</ol>
+<table>
+<tr><th>Lo que genera el bot (carpeta <code>salida</code>)</th><th>Contenido</th></tr>
+<tr><td><code>Reporte_RPA_….xlsx</code></td><td>Resumen con semáforo, hoja <b>BSC Designer</b> (valores con la fecha del miércoles), Estaciones y Tiempo por pedido con gráficos, Platos, Cocineros, Cruce POS-KDS, Tiempos KDS e Histórico.</td></tr>
+<tr><td><code>Tablero_RPA_….html</code></td><td>Tablero para la gerencia con indicadores, alertas y recomendaciones. Es también el cuerpo del correo.</td></tr>
+<tr><td><code>historico_indicadores.csv</code></td><td>Un registro por servicio procesado: P1, C1, P2, E1, A1, venta y tiempo promedio.</td></tr>
+<tr><td><code>bitacora_bot.log</code></td><td>Todo lo que hizo el bot, con fecha y hora.</td></tr>
+</table>
+
+<h2>Demo con el profesor (unos 6 minutos)</h2>
+<ol>
+<li>En la laptop del proyector abre <code>INICIAR_BOT.bat</code>: queda «Esperando los reportes…».</li>
+<li>Abre la app publicada, entra a <b>Gestión de cocina → Ajustes</b> y fija la hora del restaurante en 13:00 (simulacro de hora punta). Si quieres ver el semáforo cambiar rápido, elige la velocidad ×10.</li>
+<li>Abre <b>Todo en una pantalla</b>. Pide al profesor que escanee el QR de la comanda móvil desde <b>Dispositivos</b> y tome un pedido con modificadores.</li>
+<li>Muestra cómo llega a la cocina fría, caliente o barra, cómo cambia el semáforo y marca <b>Iniciar</b> y <b>Listo</b>. El celular del profesor suena con el aviso.</li>
+<li>Despacha desde el pase, devuelve un plato (vuelve como «Rehacer») y cobra en <b>Caja · POS</b> con Yape. Digita además un pedido <b>desde talonario</b>.</li>
+<li>En <b>Gestión de cocina</b> pulsa <b>Cargar día de ejemplo</b> (46 comandas de hora punta) y luego <b>Reportes para el bot RPA</b>. Si Chrome pregunta por descargas múltiples, pulsa <b>Permitir</b>.</li>
+<li>Vuelve a la ventana del bot: en segundos detecta los dos CSV, muestra P1, C1, P2 y las alertas (incluido el pedido de talonario) y abre el tablero y el Excel.</li>
+</ol>
+
+<h2>Reglas que usan la app y el bot</h2>
+<ul>
+<li><b>Semáforo por plato:</b> verde hasta el tiempo estándar, ámbar hasta 5 minutos más, rojo después. La tarjeta toma el color del plato más atrasado.</li>
+<li><b>P1:</b> platos vendidos en el POS que pasaron por el KDS / platos vendidos.</li>
+<li><b>C1:</b> pedidos con 25 minutos o menos entre el ingreso y el último plato entregado / pedidos atendidos.</li>
+<li><b>P2:</b> 1 − platos devueltos / platos entregados.</li>
+<li><b>E1 (nuevo, recomendado en el punto 5.2):</b> platos listos antes del rojo en cada estación.</li>
+<li><b>A1:</b> sale del acta del modo de práctica (archivo <code>PM_SIMULACRO_…csv</code>); el bot sigue aceptando ese archivo.</li>
+</ul>
+
+<div class="card ok"><b>Compatibilidad.</b> El bot v3 lee los mismos nombres de archivo (<code>PM_POS_</code>, <code>PM_KDS_</code>, <code>PM_SIMULACRO_</code>) y columnas que la versión anterior, así que también procesa los reportes del modo de práctica del KDS que ya tenían publicado.</div>
+</main>
+</body>
+</html>
